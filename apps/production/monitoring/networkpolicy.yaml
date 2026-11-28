@@ -107,8 +107,8 @@ spec:
 # Prometheus scrapes every namespace, so it gets every pod plus the three hosts outside the pod
 # network it scrapes: node-exporter and the kubelet (cAdvisor) on the node, the API server, and
 # the firewall's node_exporter. The kubelet rule is needed since chart 28.16.0, which scrapes the
-# node address directly instead of through the API server proxy. Public hostnames (gpupoet.com) go out the internet rule, or land on a Traefik pod
-# when the LAN DNS override answers.
+# node address directly instead of through the API server proxy. Public hostnames (gpupoet.com) go
+# out the internet rule, or land on a Traefik pod when the LAN DNS override answers.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

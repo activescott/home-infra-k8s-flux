@@ -83,7 +83,12 @@ spec:
     # The chart's kubelet cAdvisor job, with a keep-list added. Unfiltered it returns about
     # 22k series from the one node, of which the dashboards and the fernfiles alert read the
     # nine below (about 2k series). Add a name here before querying a new container_* metric.
+    #
+    # The chart's kubelet /metrics job is off: it returned about 107.7k series that duplicate
+    # the ones kubernetes-api-servers already collects, and nothing queries job="kubernetes-nodes".
     scrapeConfigs:
+      kubernetes-nodes:
+        enabled: false
       kubernetes-nodes-cadvisor:
         metric_relabel_configs:
           - source_labels: [__name__]
