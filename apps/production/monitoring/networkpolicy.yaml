@@ -105,8 +105,9 @@ spec:
           protocol: TCP
 ---
 # Prometheus scrapes every namespace, so it gets every pod plus the three hosts outside the pod
-# network it scrapes: node-exporter on the node, the API server, and the firewall's
-# node_exporter. Public hostnames (gpupoet.com) go out the internet rule, or land on a Traefik pod
+# network it scrapes: node-exporter and the kubelet (cAdvisor) on the node, the API server, and
+# the firewall's node_exporter. The kubelet rule is needed since chart 28.16.0, which scrapes the
+# node address directly instead of through the API server proxy. Public hostnames (gpupoet.com) go out the internet rule, or land on a Traefik pod
 # when the LAN DNS override answers.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -139,6 +140,8 @@ spec:
             cidr: 10.1.111.20/32
       ports:
         - port: 9100
+          protocol: TCP
+        - port: 10250
           protocol: TCP
     - to:
         - ipBlock:

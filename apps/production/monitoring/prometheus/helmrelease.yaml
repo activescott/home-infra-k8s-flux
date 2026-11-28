@@ -79,6 +79,17 @@ spec:
     # None here since #537: every rule is a Grafana-managed rule under ../grafana/alerting/rules/,
     # evaluated by Grafana against this Prometheus. See ../grafana/alerting/README.md.
 
+    # --- Chart scrape job overrides ---
+    # The chart's kubelet cAdvisor job, with a keep-list added. Unfiltered it returns about
+    # 22k series from the one node, of which the dashboards and the fernfiles alert read the
+    # nine below (about 2k series). Add a name here before querying a new container_* metric.
+    scrapeConfigs:
+      kubernetes-nodes-cadvisor:
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            action: keep
+            regex: "container_cpu_usage_seconds_total|container_cpu_cfs_throttled_seconds_total|container_memory_working_set_bytes|container_memory_rss|container_network_receive_bytes_total|container_network_transmit_bytes_total|container_oom_events_total|machine_cpu_cores|machine_memory_bytes"
+
     # --- Extra Scrape Configs ---
     extraScrapeConfigs: |
       # WAN reachability/latency probed from inside the LAN via
