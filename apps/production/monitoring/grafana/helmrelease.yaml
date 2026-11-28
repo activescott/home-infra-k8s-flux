@@ -189,6 +189,45 @@ spec:
         labelValue: "1"
         resource: configmap
 
+    # Kubernetes / Views / Global, downloaded from grafana.com unmodified. The two sections
+    # work together: dashboardProviders says WHERE on disk Grafana looks for dashboard JSON,
+    # dashboards says WHAT the download-dashboards init container curls into that place.
+    #
+    # To take a newer upstream revision, change `revision` below (the newest is the last item of
+    # https://grafana.com/api/dashboards/15757/revisions). The chart defaults an unset revision
+    # to 1, so never drop the line.
+    #
+    # The provider has folder "" so the dashboard sits in General. It has its own directory:
+    # the four Kubernetes dashboards removed in #556 may still have files in
+    # /var/lib/grafana/dashboards/default on the PVC, and pointing a provider there would bring
+    # them back.
+    #
+    # The chart never deletes files from the PVC (#483), so removing this entry does NOT remove
+    # the dashboard. Also delete the file once:
+    #   kubectl --context nas -n monitoring exec deploy/grafana -c grafana -- \
+    #     rm /var/lib/grafana/dashboards/grafana-com/k8s-views-global.json
+    # If it is left behind while a sidecar dashboard uses uid k8s_views_global, Grafana logs
+    # "the same UID is used more than once" and stops saving new dashboards from either provider.
+    dashboardProviders:
+      dashboardproviders.yaml:
+        apiVersion: 1
+        providers:
+          - name: grafana-com
+            orgId: 1
+            folder: ""
+            type: file
+            disableDeletion: false
+            editable: true
+            options:
+              path: /var/lib/grafana/dashboards/grafana-com
+
+    dashboards:
+      grafana-com:
+        # https://grafana.com/grafana/dashboards/15757
+        k8s-views-global:
+          gnetId: 15757
+          revision: 46
+
     # Ingress managed separately via raw K8s Ingress + cert-manager Certificate
     ingress:
       enabled: false
