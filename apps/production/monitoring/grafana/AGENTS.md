@@ -18,3 +18,20 @@ commands: `../README.md`, "Step 4 (Grafana major upgrades only)".
 Dashboards under `dashboards/*.json` are provisioned by Flux. Edits made in the
 Grafana UI or through the Grafana MCP server are reverted on the next reconcile
 — change the JSON here instead.
+
+### Vendored from grafana.com
+
+`dashboards/k8s-views-global.json` (Kubernetes / Views / Global, uid
+`k8s_views_global`) is grafana.com dashboard 15757, revision 46, byte for byte
+except one change: the `job` template variable's `current` is `node-exporter`
+instead of empty, so the memory panels (which query `node_memory_*{job="$job"}`)
+show data on a fresh load. A link carrying `var-job=...` still overrides it.
+
+The chart cannot set a variable default on a dashboard it downloads, which is why
+this is a copy. To take a newer revision: download
+`https://grafana.com/api/dashboards/15757/revisions/<n>/download`, set
+`templating.list[name=job].current.text` and `.value` to `node-exporter`, and
+check `diff` against the download shows only those two lines.
+
+The earlier chart download left `/var/lib/grafana/dashboards/grafana-com/k8s-views-global.json`
+on the PVC. Its provider is gone, so Grafana no longer reads it; delete it when convenient.
