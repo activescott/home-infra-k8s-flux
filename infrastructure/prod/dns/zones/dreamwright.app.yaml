@@ -54,6 +54,14 @@ spec:
       type: A
       ttl: 1
       content: 54.71.229.250
+    # Phoenix for the evals Crawl, served by the same app's Traefik
+    # (ping-poet/dreamwright#2629, ping-poet/dreamwright-infra#260). Twin of the Route 53
+    # record in #260; DNS only, since the certificate's HTTP-01 challenge needs the direct address.
+    - key: phoenix-a
+      name: phoenix.dreamwright.app
+      type: A
+      ttl: 1
+      content: 54.71.229.250
     - key: apex-spf-txt
       name: dreamwright.app
       type: TXT
