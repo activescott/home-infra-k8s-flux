@@ -59,6 +59,9 @@ jobs:
       - name: Check no remote resources (infrastructure/prod/configs)
         run: ./scripts/check-no-remote-resources.mts infrastructure/prod/configs
 
+      - name: Check vendored cert-manager matches its pinned version
+        run: ./scripts/check-cert-manager-vendored.sh
+
       - name: Build infrastructure/prod/dns
         run: |
           kustomize build infrastructure/prod/dns --enable-helm > /tmp/infra-dns.yaml

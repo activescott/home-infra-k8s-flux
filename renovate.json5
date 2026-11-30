@@ -30,6 +30,22 @@
     ],
   },
 
+  // cert-manager.yaml is vendored (#512). Renovate only edits the version
+  // line in the kustomization; the file itself must be re-downloaded with
+  // ./scripts/vendor-cert-manager.sh (Mend-hosted Renovate cannot run
+  // postUpgradeTasks). CI fails the bump PR until that is committed.
+  customManagers: [
+    {
+      customType: "regex",
+      managerFilePatterns: [
+        "/^infrastructure/prod/controllers/cert-manager/base/cert-manager-manifest/kustomization\\.yaml$/",
+      ],
+      matchStrings: [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n# cert-manager-version: (?<currentValue>v\\S+)",
+      ],
+    },
+  ],
+
   // Authenticated Docker Hub lookups. Anonymous digest lookups hit Docker
   // Hub's rate limit ("No docker auth found"), which broke the digest-pin
   // branch. The token lives in the Mend portal (repo Settings > Credentials,
