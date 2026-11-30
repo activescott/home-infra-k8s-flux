@@ -54,6 +54,11 @@ jobs:
           echo "infrastructure/prod/configs line count: $lines"
           [ "$lines" -gt 0 ]
 
+      # Flux fetches remote kustomize resources on every reconcile, so a GitHub
+      # outage fails infra-configs (#512). Vendor them into the repo instead.
+      - name: Check no remote resources (infrastructure/prod/configs)
+        run: ./scripts/check-no-remote-resources.mts infrastructure/prod/configs
+
       - name: Build infrastructure/prod/dns
         run: |
           kustomize build infrastructure/prod/dns --enable-helm > /tmp/infra-dns.yaml
