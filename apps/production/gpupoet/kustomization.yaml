@@ -93,7 +93,7 @@ images:
     newTag: "17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
   - name: indexnow-notifier-image-placeholder
     newName: ghcr.io/activescott/gpu-poet/indexnow-notifier # {"$imagepolicy": "flux-system:policy-indexnow-notifier:name"}
-    newTag: v202612011856 # {"$imagepolicy": "flux-system:policy-indexnow-notifier:tag"}
+    newTag: v202612012013 # {"$imagepolicy": "flux-system:policy-indexnow-notifier:tag"}
   - name: amazon-searcher-image-placeholder
     newName: ghcr.io/activescott/amazon-searcher # {"$imagepolicy": "flux-system:policy-amazon-searcher:name"}
     newTag: v202611182101 # {"$imagepolicy": "flux-system:policy-amazon-searcher:tag"}
