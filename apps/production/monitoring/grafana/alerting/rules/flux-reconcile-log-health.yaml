@@ -82,8 +82,8 @@ groups:
             relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: PBFA97CFB590B2093
             model:
-              expr: 'increase(loki_process_custom_flux_infra_configs_kustomization_reconcile_failed_total[15m]) >
-                0'
+              expr: 'increase(loki_process_custom_flux_infra_configs_kustomization_reconcile_failed_total[25m]) >
+                1.5'
               instant: true
               range: false
           - refId: firing
@@ -98,9 +98,9 @@ groups:
         annotations:
           summary: "Flux infra-configs Kustomization failing to reconcile"
           description: >-
-            kustomize-controller has logged a reconciliation failure for the infra-configs
-            Kustomization within the last 15 minutes and keeps retrying without succeeding. Check
-            what's failing in Loki -- {namespace="flux-system", app="kustomize-controller"} |=
+            kustomize-controller has logged at least two reconciliation failures for the infra-configs
+            Kustomization within the last 25 minutes and keeps retrying without succeeding. A
+            single failure does not fire this alert. Check what's failing in Loki -- {namespace="flux-system", app="kustomize-controller"} |=
             "Reconciliation failed" |= "\"name\":\"infra-configs\"" -- or run `flux --context nas
             get kustomization infra-configs` for the live status message. Issue #32 previously
             wedged this Kustomization on a stuck ImagePolicy.
