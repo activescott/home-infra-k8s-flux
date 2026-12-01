@@ -8,6 +8,6 @@
 #   ./scripts/vendor-cert-manager.sh and commit both. Renovate edits only the
 #   version line; CI fails until the vendored file matches it.
 # renovate: datasource=github-releases depName=cert-manager/cert-manager
-# cert-manager-version: v1.20.2
+# cert-manager-version: v1.21.3
 resources:
 - cert-manager.yaml
