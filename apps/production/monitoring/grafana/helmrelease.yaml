@@ -84,6 +84,19 @@ spec:
         # entry here to get one back. If a different bundled datasource starts
         # logging the same error after a Grafana upgrade, add it to this list.
         disable_plugins: "elasticsearch,mysql"
+      # Alert rule evaluation and state saving share Grafana's SQLite file, and
+      # bursts of `database is locked (5) (SQLITE_BUSY)` make rules error with
+      # DatasourceError (#543). WAL lets readers run while one writer writes.
+      # It needs the data volume on a local filesystem, not NFS: the PVC is a
+      # hostPath under /mnt/thedatapool/app-data/grafana/var-lib-grafana.
+      # Retry values are read from Grafana's docs and defaults.ini, whose
+      # sources disagree on the transaction_retries default (5 vs 10):
+      #   query_retries: 10, default 0 (no retry), so a locked query failed at once.
+      #   transaction_retries: 20, default 5 or 10, kept above either one.
+      database:
+        wal: true
+        query_retries: 10
+        transaction_retries: 20
 
     # Read by the datasources below. See ./datasource-auth-middleware.yaml.
     envValueFrom:
