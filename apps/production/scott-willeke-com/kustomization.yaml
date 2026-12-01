@@ -20,4 +20,4 @@ namespace: scott-willeke-com-prod
 images:
   - name: scott-willeke-com-image
     newName: ghcr.io/activescott/www # {"$imagepolicy": "flux-system:policy-scott-willeke-com:name"}
-    newTag: "v202612011659" # {"$imagepolicy": "flux-system:policy-scott-willeke-com:tag"}
+    newTag: "v202612011714" # {"$imagepolicy": "flux-system:policy-scott-willeke-com:tag"}
