@@ -84,19 +84,18 @@ spec:
         # entry here to get one back. If a different bundled datasource starts
         # logging the same error after a Grafana upgrade, add it to this list.
         disable_plugins: "elasticsearch,mysql"
-      # Alert rule evaluation and state saving share Grafana's SQLite file, and
-      # bursts of `database is locked (5) (SQLITE_BUSY)` make rules error with
-      # DatasourceError (#543). WAL lets readers run while one writer writes.
-      # It needs the data volume on a local filesystem, not NFS: the PVC is a
-      # hostPath under /mnt/thedatapool/app-data/grafana/var-lib-grafana.
-      # Retry values are read from Grafana's docs and defaults.ini, whose
-      # sources disagree on the transaction_retries default (5 vs 10):
-      #   query_retries: 10, default 0 (no retry), so a locked query failed at once.
-      #   transaction_retries: 20, default 5 or 10, kept above either one.
+      # Rule evaluation hits `database is locked (5) (SQLITE_BUSY)` on Grafana's
+      # SQLite file (activescott/home-infra-k8s-flux#543). wal makes each commit sync once (the -wal file)
+      # instead of three times, and readers stop blocking on a writer; it needs
+      # a local filesystem, not NFS. query_retries is the total attempt count
+      # for a locked query: 10 attempts instead of failing at once with
+      # `sqlstore.max-retries-reached`. Defaults at v13.2.4 (conf/defaults.ini):
+      # wal false, query_retries 0, transaction_retries 10 (the docs page says
+      # 5 and is stale; transaction_retries is left alone). If the cause is slow
+      # commits on the RAIDZ1 pool, this softens the lock and will not remove it.
       database:
         wal: true
         query_retries: 10
-        transaction_retries: 20
 
     # Read by the datasources below. See ./datasource-auth-middleware.yaml.
     envValueFrom:
