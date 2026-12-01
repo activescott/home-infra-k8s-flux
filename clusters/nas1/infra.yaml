@@ -5,6 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m0s
+  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

@@ -2,5 +2,12 @@
 #   cert-manager namespace to all cert-manager components themselves, as it
 #   messes up their RBAC rules (some things are in the namespace: kube-system
 #   namespace).
+#
+# cert-manager.yaml is vendored so a GitHub outage cannot fail infra-configs
+#   (#512). To bump, change the version below, then run
+#   ./scripts/vendor-cert-manager.sh and commit both. Renovate edits only the
+#   version line; CI fails until the vendored file matches it.
+# renovate: datasource=github-releases depName=cert-manager/cert-manager
+# cert-manager-version: v1.20.2
 resources:
-- https://github.com/cert-manager/cert-manager/releases/download/v1.20.2/cert-manager.yaml
+- cert-manager.yaml
