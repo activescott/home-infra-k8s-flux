@@ -98,7 +98,7 @@ groups:
         annotations:
           summary: "Flux infra-configs Kustomization failing to reconcile"
           description: >-
-            kustomize-controller has logged two reconciliation failures for the infra-configs
+            kustomize-controller has logged at least two reconciliation failures for the infra-configs
             Kustomization within the last 25 minutes and keeps retrying without succeeding. A
             single failure does not fire this alert. Check what's failing in Loki -- {namespace="flux-system", app="kustomize-controller"} |=
             "Reconciliation failed" |= "\"name\":\"infra-configs\"" -- or run `flux --context nas
