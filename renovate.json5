@@ -28,6 +28,11 @@
       "infrastructure/**/*.{yaml,yml}",
       "clusters/**/*.{yaml,yml}",
     ],
+    // The vendored cert-manager.yaml must stay byte-identical to the release
+    // asset, so Renovate must not pin or bump its image lines (#512).
+    ignorePaths: [
+      "infrastructure/prod/controllers/cert-manager/base/cert-manager-manifest/cert-manager.yaml",
+    ],
   },
 
   // cert-manager.yaml is vendored (#512). Renovate only edits the version
