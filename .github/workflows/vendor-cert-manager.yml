@@ -1,0 +1,64 @@
+name: vendor-cert-manager
+
+# Renovate edits only the version line in the cert-manager kustomization, and
+# Mend-hosted Renovate cannot run postUpgradeTasks. When a renovate/* PR leaves
+# cert-manager.yaml out of step with that pin, this re-vendors it and pushes the
+# result to the PR branch (#512, #571).
+#
+# GITHUB_TOKEN pushes do not start pull_request workflows, so the required
+# kustomize-build check would never run on the new head. validate.yml allows
+# workflow_dispatch, and this job dispatches it on the branch after pushing.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - infrastructure/prod/controllers/cert-manager/base/cert-manager-manifest/kustomization.yaml
+  # Manual run against an existing branch, e.g. to retry after a failure.
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to re-vendor and push to (same repository)
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: vendor-cert-manager-${{ github.event.pull_request.head.ref || inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  vendor:
+    # Same-repository Renovate branches only: a fork PR has no write token and
+    # must not get its own script run with one. Hosted runner on purpose: the
+    # self-hosted runner is a privileged pod on the cluster.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'renovate/'))
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: ${{ github.event.pull_request.head.ref || inputs.branch }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref || inputs.branch }}
+
+      - name: Re-vendor when cert-manager.yaml does not match the pin
+        run: |
+          if ./scripts/check-cert-manager-vendored.sh; then
+            echo "Nothing to do: vendored manifest already matches the pin."
+            exit 0
+          fi
+          ./scripts/vendor-cert-manager.sh
+          ./scripts/check-cert-manager-vendored.sh
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add infrastructure/prod/controllers/cert-manager/base/cert-manager-manifest/cert-manager.yaml
+          git commit -m "Vendor cert-manager manifest for the pinned version"
+          git push origin "HEAD:refs/heads/${BRANCH}"
+          gh workflow run validate.yml --ref "${BRANCH}"
+          gh workflow run security-guardrails.yml --ref "${BRANCH}"

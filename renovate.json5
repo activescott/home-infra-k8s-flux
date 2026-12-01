@@ -35,10 +35,15 @@
     ],
   },
 
+  // The vendor-cert-manager workflow commits to Renovate branches. Without
+  // this Renovate treats the branch as edited and stops rebasing it.
+  gitIgnoredAuthors: ["41898282+github-actions[bot]@users.noreply.github.com"],
+
   // cert-manager.yaml is vendored (#512). Renovate only edits the version
   // line in the kustomization; the file itself must be re-downloaded with
   // ./scripts/vendor-cert-manager.sh (Mend-hosted Renovate cannot run
-  // postUpgradeTasks). CI fails the bump PR until that is committed.
+  // postUpgradeTasks), so .github/workflows/vendor-cert-manager.yml does it
+  // and pushes to the PR branch. CI fails the bump PR until that is committed.
   customManagers: [
     {
       customType: "regex",

@@ -5,6 +5,8 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # Dispatched by vendor-cert-manager after it pushes to a Renovate branch.
+  workflow_dispatch:
 
 jobs:
   security-checks:
