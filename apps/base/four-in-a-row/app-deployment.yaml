@@ -92,14 +92,6 @@ spec:
                 secretKeyRef:
                   name: passkey-challenge
                   key: PASSKEY_CHALLENGE_SECRET
-            # Addresses that may sign up without an invite. Without one, nobody
-            # can create the first account, so this is not optional. Encrypted
-            # because this repo is public and the addresses are private people's.
-            - name: SIGNUP_EMAILS
-              valueFrom:
-                secretKeyRef:
-                  name: app-creds
-                  key: SIGNUP_EMAILS
             - name: SMTP_HOST
               valueFrom:
                 secretKeyRef:
