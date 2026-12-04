@@ -82,7 +82,7 @@ groups:
       # tinkerbell-prod's access log recording 401s on POST /mcp
       # (activescott/home-infra-k8s-flux#338). Fed by
       # loki_process_custom_tinkerbell_mcp_unauthorized_total; see the stage.match
-      # comment in alloy/helmrelease.yaml for the log line. More than 5 in 15m, held
+      # comment in alloy/helmrelease.yaml for the log line. More than 15 in 15m, held
       # for 10m, to ride out a handful of stray probes without paging. One client's 5-request
       # connect burst on 2026-12-03 paged at the old threshold of 5; baseline is about 9 a day.
       - uid: tinkerbellmcpunauthorized
