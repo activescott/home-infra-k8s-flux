@@ -6,6 +6,9 @@ metadata:
 spec:
   interval: 10m0s
   retryInterval: 2m
+  # The ClusterIssuers and Certificates here need cert-manager's CRDs.
+  dependsOn:
+    - name: cert-manager
   sourceRef:
     kind: GitRepository
     name: flux-system

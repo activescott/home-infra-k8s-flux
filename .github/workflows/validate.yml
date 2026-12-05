@@ -59,8 +59,12 @@ jobs:
       - name: Check no remote resources (infrastructure/prod/configs)
         run: ./scripts/check-no-remote-resources.mts infrastructure/prod/configs
 
-      - name: Check vendored cert-manager matches its pinned version
-        run: ./scripts/check-cert-manager-vendored.sh
+      - name: Build infrastructure/prod/controllers/cert-manager
+        run: |
+          kustomize build infrastructure/prod/controllers/cert-manager --enable-helm > /tmp/infra-cert-manager.yaml
+          lines=$(wc -l < /tmp/infra-cert-manager.yaml)
+          echo "infrastructure/prod/controllers/cert-manager line count: $lines"
+          [ "$lines" -gt 0 ]
 
       - name: Build infrastructure/prod/dns
         run: |
