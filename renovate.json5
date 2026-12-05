@@ -7,6 +7,9 @@
   // The release age is the preset's 3 days, set here too so it is visible.
   extends: ["github>activescott/.github"],
 
+  // Renovate PRs go to the assistant, which updates the branch and merges once Scott approves.
+  assignees: ["olyapop"],
+
   // Supply-chain guardrail: never propose a release younger than 3 days
   // (compromised releases are usually detected and yanked within days).
   // Security fixes get the preset's 3 days (vulnerabilityAlerts), where
