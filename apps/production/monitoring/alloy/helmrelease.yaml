@@ -673,8 +673,25 @@ spec:
             // deliberate: Stalwart logs the event TWICE per rejection, once naming
             // the throttle and its limit and once naming the recipient, so the bare
             // id double-counts.
+            //
+            // The counter is per listener (label "listener": smtp, submissions,
+            // imaps, ...). Google's dual-delivery copies arrive on "smtp" (port 25);
+            // on 2026-12-06 a scanner tripping the 5/second remoteIp throttle on
+            // "submissions" (port 465) paged StalwartInboundRateLimited as if Google
+            // were being refused. The alert now selects listener="smtp"; other
+            // listeners stay visible here without paging (#586).
             stage.match {
               selector = "{namespace=\"email-stalwart\"} |= \"(smtp.rate-limit-exceeded)\" |= \"MtaInboundThrottle\""
+
+              stage.regex {
+                expression = "listenerId = \"(?P<stalwart_listener>[^\"]+)\""
+              }
+
+              stage.labels {
+                values = {
+                  listener = "stalwart_listener",
+                }
+              }
 
               stage.metrics {
                 metric.counter {
