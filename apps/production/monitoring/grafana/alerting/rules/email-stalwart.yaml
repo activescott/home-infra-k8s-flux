@@ -335,6 +335,11 @@ groups:
       # StalwartAuthFailures, the counter does not exist until the first
       # rejection and this rule evaluates to empty rather than 0 until
       # then.
+      #
+      # Scoped to listener="smtp" (port 25), where Google's dual-delivery
+      # copies arrive. A throttle hit on another listener, such as a scanner
+      # tripping the 5/second remoteIp limit on submissions (port 465, #586),
+      # stays in the logs and the counter but does not page.
       - uid: stalwartinboundratelimited
         title: StalwartInboundRateLimited
         condition: firing
@@ -343,7 +348,7 @@ groups:
             relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: PBFA97CFB590B2093
             model:
-              expr: 'sum(increase(loki_process_custom_stalwart_rate_limit_exceeded_total[1h])) > 0'
+              expr: 'sum(increase(loki_process_custom_stalwart_rate_limit_exceeded_total{listener="smtp"}[1h])) > 0'
               instant: true
               range: false
           - refId: firing
@@ -358,8 +363,9 @@ groups:
         annotations:
           summary: Stalwart is rate-limiting inbound mail
           description: >-
-            Stalwart returned 451 to Google for at least one dual-delivery copy in the last hour,
-            against a baseline of zero. Mail is NOT lost — Google remains the MX and retries — but
+            Stalwart returned 451 to Google for at least one dual-delivery copy in the last hour
+            (port 25 only; throttle hits on other listeners such as submissions stay in the logs
+            and the counter but do not page), against a baseline of zero. Mail is NOT lost — Google remains the MX and retries — but
             copies that outlive Google's retry window never reach the archive, and nothing else
             reports it. Read the limit that fired from the log line, then compare against the live
             objects with `./scripts/stalwart-apply snapshot MtaInboundThrottle`. Loki:
