@@ -87,7 +87,7 @@ secretGenerator:
 images:
   - name: gpupoet-image-app
     newName: ghcr.io/activescott/gpu-poet/app # {"$imagepolicy": "flux-system:policy-gpupoet-app:name"}
-    newTag: v202612060605 # {"$imagepolicy": "flux-system:policy-gpupoet-app:tag"}
+    newTag: v202612061452 # {"$imagepolicy": "flux-system:policy-gpupoet-app:tag"}
   - name: gpupoet-image-db
     newName: postgres
     newTag: "17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
