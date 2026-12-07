@@ -247,6 +247,13 @@ spec:
         scrape_interval: 30s
         static_configs:
           - targets: ["10.1.111.1:9100"]
+      # Proxmox host debprime: node_exporter with the textfile collector, which
+      # serves the LVM thin-pool usage written by thinpool-metrics (see
+      # ThinPool alerts under grafana/alerting/rules/proxmox-thinpool.yaml).
+      - job_name: "debprime_node"
+        scrape_interval: 30s
+        static_configs:
+          - targets: ["10.1.111.15:9100"]
       - job_name: "gpupoet_cache_metrics"
         scrape_interval: 10s
         scrape_timeout: 10s
