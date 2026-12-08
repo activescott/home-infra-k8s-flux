@@ -176,6 +176,7 @@ configMapGenerator:
       - alerting/rules/nas.yaml
       - alerting/rules/node-clock.yaml
       - alerting/rules/openrouter.yaml
+      - alerting/rules/proxmox-thinpool.yaml
       - alerting/rules/tayle.yaml
       - alerting/rules/tinkerbell-chat.yaml
       - alerting/rules/tinkerbell-llm-providers.yaml
