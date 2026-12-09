@@ -39,13 +39,17 @@ Host pve-new
   User root
   ProxyJump nas1-jump
 
+Host win-test
+  HostName 10.1.111.37
+  ProxyJump nas1-jump
+
 Host nas
   HostName 10.1.111.10
   User olya
   ProxyJump nas1-jump
 ```
 
-`debeth`'s `User` and `IdentityFile` are the ones olya-0 uses today; that key has to be on the agents host as well. `HostName` must stay `10.1.111.25` (`10.1.111.15` for `debprime`, `10.1.111.16` for `pve-new`, `10.1.111.10` for `nas`), because `PermitOpen` matches the address the client asks for and refuses anything else.
+`debeth`'s `User` and `IdentityFile` are the ones olya-0 uses today; that key has to be on the agents host as well. `HostName` must stay `10.1.111.25` (`10.1.111.15` for `debprime`, `10.1.111.16` for `pve-new`, `10.1.111.37` for `win-test`, `10.1.111.10` for `nas`), because `PermitOpen` matches the address the client asks for and refuses anything else.
 
 The host key is generated on the pod's first start and kept on the `jumpbox-hostkeys` volume. Its fingerprint is logged on every start, so check the first `known_hosts` entry against Loki rather than trusting it on first use:
 
