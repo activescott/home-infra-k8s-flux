@@ -38,7 +38,7 @@ StrictModes no
 # anything else is refused as "administratively prohibited"; the NetworkPolicy would drop it
 # anyway. Loki and Prometheus are not here: see jumpbox-networkpolicy.yaml.
 AllowTcpForwarding local
-PermitOpen grafana.monitoring.svc:80 db.gpupoet-prod.svc:5432 db.job-accelerator-prod.svc:5432 10.1.111.25:22 10.1.111.15:22 10.1.111.10:22 10.1.111.16:22
+PermitOpen grafana.monitoring.svc:80 db.gpupoet-prod.svc:5432 db.job-accelerator-prod.svc:5432 10.1.111.25:22 10.1.111.15:22 10.1.111.10:22 10.1.111.16:22 10.1.111.37:22
 AllowAgentForwarding no
 AllowStreamLocalForwarding no
 GatewayPorts no
