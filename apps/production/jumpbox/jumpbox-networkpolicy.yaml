@@ -157,3 +157,12 @@ spec:
       ports:
         - port: 22
           protocol: TCP
+
+    # mac-mini, for ProxyJump and setting it up as a home-cluster node for CI runners
+    # (activescott/personal#190).
+    - to:
+        - ipBlock:
+            cidr: 10.1.111.7/32
+      ports:
+        - port: 22
+          protocol: TCP
