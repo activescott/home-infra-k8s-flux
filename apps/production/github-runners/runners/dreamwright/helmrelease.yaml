@@ -52,13 +52,12 @@ spec:
     # 12 was tried in issue #436 and caused etcd and test timeouts in kind
     # jobs, so it stays at 8.
     #
-    # This scale set now runs only on the debmini node (Mac mini A1993, 6
-    # cores / 32 GiB, activescott/personal#190), so the 8 above is replaced by
-    # a cap of 4 jobs. Scott chose 4 on 2026-12-11 after the thermal test
-    # pinned the package at 100 C with 6 busy threads; CPU throttling is the
-    # backstop. The requests above still apply: 4 pods request 4 CPU / 14 GiB.
-    # Do not merge before the node is Ready with the taint, or no runner pod
-    # can schedule. Olya (Dreamwright AI Assistant)
+    # The debmini node (Mac mini A1993, 6 cores / 32 GiB,
+    # activescott/personal#190) joins this scale set's nodes, so the 8 above
+    # is replaced by a cap of 4 jobs in total. Scott chose 4 on 2026-12-11
+    # after the thermal test pinned the package at 100 C with 6 busy threads;
+    # CPU throttling is the backstop. The requests above still apply: 4 pods
+    # request 4 CPU / 14 GiB. Olya (Dreamwright AI Assistant)
     maxRunners: 4
     # Annotations on the listener pod so the existing kubernetes-pods
     # Prometheus scrape config picks up gha_* metrics from :8080/metrics
@@ -117,11 +116,21 @@ spec:
     template:
       spec:
         # debmini carries the NoSchedule taint, so only pods that tolerate it
-        # land there, and the selector keeps these pods off every other node.
-        # Both are set by the node's k3s agent config in home-infra-private
-        # (hosts/debmini/provision.sh).
-        nodeSelector:
-          dreamwright.app/workload: ci
+        # land there; nas1 has no such taint, so these pods still fit on both
+        # nodes. The preference sends them to debmini first but is not a
+        # requirement, so if debmini is slow or down they run on nas1. The
+        # label and taint are set by the node's k3s agent config in
+        # home-infra-private (hosts/debmini/provision.sh).
+        affinity:
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: dreamwright.app/workload
+                      operator: In
+                      values:
+                        - ci
         tolerations:
           - key: dreamwright.app/workload
             operator: Equal
