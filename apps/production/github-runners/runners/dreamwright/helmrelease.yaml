@@ -58,7 +58,12 @@ spec:
     # after the thermal test pinned the package at 100 C with 6 busy threads;
     # CPU throttling is the backstop. The requests above still apply: 4 pods
     # request 4 CPU / 14 GiB. Olya (Dreamwright AI Assistant)
-    maxRunners: 4
+    #
+    # Raised back to 8 on 2026-12-12 now that pods spread across both nodes:
+    # with every pod on debmini, 4 queued jobs for 30+ minutes while nas idled
+    # (#601). About half of the 8 land on debmini, the load the cap of 4 was
+    # chosen for.
+    maxRunners: 8
     # Annotations on the listener pod so the existing kubernetes-pods
     # Prometheus scrape config picks up gha_* metrics from :8080/metrics
     # (also requires the controller chart's `metrics:` block to be enabled
@@ -117,20 +122,24 @@ spec:
       spec:
         # debmini carries the NoSchedule taint, so only pods that tolerate it
         # land there; nas1 has no such taint, so these pods still fit on both
-        # nodes. The preference sends them to debmini first but is not a
-        # requirement, so if debmini is slow or down they run on nas1. The
-        # label and taint are set by the node's k3s agent config in
+        # nodes. The label and taint are set by the node's k3s agent config in
         # home-infra-private (hosts/debmini/provision.sh).
-        affinity:
-          nodeAffinity:
-            preferredDuringSchedulingIgnoredDuringExecution:
-              - weight: 100
-                preference:
-                  matchExpressions:
-                    - key: dreamwright.app/workload
-                      operator: In
-                      values:
-                        - ci
+        #
+        # Pods spread across the two nodes so nas takes about half. There is
+        # no node affinity preferring debmini: the scheduler normalises each
+        # score plugin to 0-100 across nodes, so a preferred affinity gives
+        # debmini the full 100 whatever its weight, and the spread plugin
+        # (also at most 100) only ties it. With the preference every runner
+        # went to debmini, which hit 98 C while nas sat at 9% CPU (#601).
+        # ScheduleAnyway keeps pods schedulable on one node if the other is
+        # down. The selector is the label ARC puts on this scale set's pods.
+        topologySpreadConstraints:
+          - topologyKey: kubernetes.io/hostname
+            maxSkew: 1
+            whenUnsatisfiable: ScheduleAnyway
+            labelSelector:
+              matchLabels:
+                actions.github.com/scale-set-name: dreamwright-runners
         tolerations:
           - key: dreamwright.app/workload
             operator: Equal

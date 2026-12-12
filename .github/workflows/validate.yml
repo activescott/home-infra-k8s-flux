@@ -79,3 +79,8 @@ jobs:
 
       - name: Check volume references resolve (infrastructure/prod/dns)
         run: yq -o=json ea '[.]' /tmp/infra-dns.yaml | ./scripts/check-volume-refs.mts
+
+      # A preferred node affinity for the ci node outscores topology spread, so
+      # every runner lands on debmini and nas idles (#601).
+      - name: Check CI runner pods spread across nodes (apps/production)
+        run: yq -o=json ea '[.]' /tmp/apps-production.yaml | ./scripts/check-runner-spread.mts
