@@ -89,6 +89,15 @@ spec:
     scrapeConfigs:
       kubernetes-nodes:
         enabled: false
+      # node-exporter's `instance` was the node IP on nas and the bare service name on debmini,
+      # so dashboards could not label the two alike. Name it after the node. Only metrics pass
+      # through here: `up` and scrape_* keep the target's own instance.
+      kubernetes-service-endpoints:
+        metric_relabel_configs:
+          - source_labels: [job, node]
+            regex: "node-exporter;(.+)"
+            target_label: instance
+            replacement: "$1"
       kubernetes-nodes-cadvisor:
         metric_relabel_configs:
           - source_labels: [__name__]
