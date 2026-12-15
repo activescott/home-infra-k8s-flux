@@ -135,6 +135,22 @@ configMapGenerator:
       labels:
         grafana_dashboard: "1"
       disableNameSuffixHash: true
+  - name: grafana-dashboard-k8s-views-nodes
+    namespace: monitoring
+    files:
+      - dashboards/k8s-views-nodes.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
+  - name: grafana-dashboard-k8s-views-pods
+    namespace: monitoring
+    files:
+      - dashboards/k8s-views-pods.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
   - name: grafana-dashboard-nas
     namespace: monitoring
     files:

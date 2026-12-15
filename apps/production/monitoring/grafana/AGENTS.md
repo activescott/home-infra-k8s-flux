@@ -33,5 +33,10 @@ this is a copy. To take a newer revision: download
 `templating.list[name=job].current.text` and `.value` to `node-exporter`, and
 check `diff` against the download shows only those two lines.
 
+`dashboards/k8s-views-nodes.json` (uid `k8s_views_nodes`, grafana.com 15759, revision 40) and
+`dashboards/k8s-views-pods.json` (uid `k8s_views_pods`, grafana.com 15760, revision 43) are the same
+family, byte for byte. Neither needs the `job` change: Nodes has no `job` variable, and Pods' already
+defaults to `kube-state-metrics`, which is the job its `kube_pod_info` queries need.
+
 The earlier chart download left `/var/lib/grafana/dashboards/grafana-com/k8s-views-global.json`
 on the PVC. Its provider is gone, so Grafana no longer reads it; delete it when convenient.
