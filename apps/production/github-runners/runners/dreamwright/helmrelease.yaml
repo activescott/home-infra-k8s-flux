@@ -147,7 +147,7 @@ spec:
             effect: NoSchedule
         initContainers:
           - name: init-dind-externals
-            image: ghcr.io/ping-poet/dreamwright-runner:2.338.2@sha256:397de775a82cce9e093edc5355839e1938e28e14fc96fee4c5dffbe03d23f8ae
+            image: ghcr.io/ping-poet/dreamwright-runner:2.338.2@sha256:5d5c2cd0ce09b5826526d7c0dcff95aae190c0b95a1d398d2a43374316af5305
             command: ["cp"]
             args: ["-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
             volumeMounts:
@@ -201,7 +201,7 @@ spec:
                 mountPath: /tmp
         containers:
           - name: runner
-            image: ghcr.io/ping-poet/dreamwright-runner:2.338.2@sha256:397de775a82cce9e093edc5355839e1938e28e14fc96fee4c5dffbe03d23f8ae
+            image: ghcr.io/ping-poet/dreamwright-runner:2.338.2@sha256:5d5c2cd0ce09b5826526d7c0dcff95aae190c0b95a1d398d2a43374316af5305
             command: ["/home/runner/run.sh"]
             env:
               - name: DOCKER_HOST
