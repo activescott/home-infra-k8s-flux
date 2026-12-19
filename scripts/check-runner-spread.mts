@@ -1,9 +1,9 @@
 #!/usr/bin/env -S node --experimental-strip-types
 // Fails when a gha-runner-scale-set HelmRelease that tolerates the
-// dreamwright.app/workload=ci taint (so its pods can land on debmini) does not
-// spread its pods across nodes, or still prefers the ci node. A preferred
-// node affinity for the ci node outscores topology spread in the scheduler,
-// so every runner lands on debmini (#601).
+// dreamwright.app/workload=ci taint (so its pods can land on debmini) prefers
+// the ci node. A preferred node affinity for the ci node gives it the full
+// score in the scheduler, so every runner lands on debmini (#601). The pods
+// now prefer nas instead and the even spread is gone (#615).
 //
 // Usage:
 //   kustomize build apps/production --enable-helm \
@@ -18,20 +18,12 @@ interface Toleration {
   key?: string
 }
 
-interface TopologySpreadConstraint {
-  topologyKey?: string
-  maxSkew?: number
-  whenUnsatisfiable?: string
-  labelSelector?: { matchLabels?: object; matchExpressions?: unknown[] }
-}
-
 interface PreferredTerm {
   preference?: { matchExpressions?: { key?: string }[] }
 }
 
 interface PodSpec {
   tolerations?: Toleration[]
-  topologySpreadConstraints?: TopologySpreadConstraint[]
   affinity?: { nodeAffinity?: { preferredDuringSchedulingIgnoredDuringExecution?: PreferredTerm[] } }
 }
 
@@ -45,15 +37,10 @@ function problemsOf(res: K8sResource): string[] {
   const pod = res.spec?.values?.template?.spec
   if (!pod?.tolerations?.some((t) => t.key === CI_KEY)) return []
   const problems: string[] = []
-  const spread = pod.topologySpreadConstraints?.find(
-    (c) => c.topologyKey === "kubernetes.io/hostname" && c.whenUnsatisfiable === "ScheduleAnyway",
-  )
-  if (!spread) problems.push("no topologySpreadConstraint on kubernetes.io/hostname with whenUnsatisfiable ScheduleAnyway")
-  else if (!spread.labelSelector?.matchLabels && !spread.labelSelector?.matchExpressions) problems.push("topologySpreadConstraint has no labelSelector, so it counts no pods")
   const prefers = pod.affinity?.nodeAffinity?.preferredDuringSchedulingIgnoredDuringExecution?.some((t) =>
     t.preference?.matchExpressions?.some((e) => e.key === CI_KEY),
   )
-  if (prefers) problems.push(`preferred nodeAffinity on ${CI_KEY} outscores the spread and sends every pod to the ci node`)
+  if (prefers) problems.push(`preferred nodeAffinity on ${CI_KEY} sends every pod to the ci node`)
   return problems
 }
 
@@ -76,7 +63,7 @@ function main(): void {
     console.error(`ERROR: ${failed} runner scale set problem(s)`)
     process.exit(1)
   }
-  console.log(`✓ ${checked} runner scale set(s) tolerating ${CI_KEY} spread across nodes and do not prefer the ci node`)
+  console.log(`✓ ${checked} runner scale set(s) tolerating ${CI_KEY} do not prefer the ci node`)
 }
 
 main()
