@@ -59,10 +59,10 @@ spec:
     # CPU throttling is the backstop. The requests above still apply: 4 pods
     # request 4 CPU / 14 GiB. Olya (Dreamwright AI Assistant)
     #
-    # Raised back to 8 on 2026-12-12 now that pods spread across both nodes:
-    # with every pod on debmini, 4 queued jobs for 30+ minutes while nas idled
-    # (#601). About half of the 8 land on debmini, the load the cap of 4 was
-    # chosen for.
+    # Raised back to 8 on 2026-12-12 when pods spread across both nodes: with
+    # every pod on debmini, 4 queued jobs for 30+ minutes while nas idled
+    # (#601). Pods now prefer nas (see the affinity below), so debmini only
+    # takes overflow (#615).
     maxRunners: 8
     # Annotations on the listener pod so the existing kubernetes-pods
     # Prometheus scrape config picks up gha_* metrics from :8080/metrics
@@ -125,21 +125,27 @@ spec:
         # nodes. The label and taint are set by the node's k3s agent config in
         # home-infra-private (hosts/debmini/provision.sh).
         #
-        # Pods spread across the two nodes so nas takes about half. There is
-        # no node affinity preferring debmini: the scheduler normalises each
-        # score plugin to 0-100 across nodes, so a preferred affinity gives
-        # debmini the full 100 whatever its weight, and the spread plugin
-        # (also at most 100) only ties it. With the preference every runner
-        # went to debmini, which hit 98 C while nas sat at 9% CPU (#601).
-        # ScheduleAnyway keeps pods schedulable on one node if the other is
-        # down. The selector is the label ARC puts on this scale set's pods.
-        topologySpreadConstraints:
-          - topologyKey: kubernetes.io/hostname
-            maxSkew: 1
-            whenUnsatisfiable: ScheduleAnyway
-            labelSelector:
-              matchLabels:
-                actions.github.com/scale-set-name: dreamwright-runners
+        # nas is filled first and debmini only takes what does not fit there.
+        # History: a preferred affinity toward debmini sent every runner there,
+        # because the scheduler normalises each score plugin to 0-100 across
+        # nodes, so the preference gives debmini the full 100 whatever its
+        # weight (debmini hit 98 C while nas sat at 9% CPU, #601). An even
+        # topology spread (#602) then put about half the pods on debmini, which
+        # still sat at its 100 C limit under load (#615). The preference now
+        # points at nas, which ran at 22% CPU with 85 C peak, and the spread is
+        # gone because it would pull pods back onto debmini. A preference, not
+        # a requirement, so pods still schedule on debmini if nas is down or
+        # full. Replay: ping-poet/dreamwright#5055.
+        affinity:
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values:
+                        - nas
         tolerations:
           - key: dreamwright.app/workload
             operator: Equal
