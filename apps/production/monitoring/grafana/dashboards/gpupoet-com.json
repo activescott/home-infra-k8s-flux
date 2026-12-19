@@ -1803,35 +1803,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -1886,19 +1857,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"app-.*\",resource=\"cpu\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "app CPU",
@@ -1990,35 +1948,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -2073,19 +2002,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"app-.*\",resource=\"memory\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "app Memory",
@@ -2177,35 +2093,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -2260,19 +2147,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"db-0\",resource=\"cpu\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "db CPU",
@@ -2364,35 +2238,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -2447,19 +2292,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"db-0\",resource=\"memory\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "db Memory",
@@ -2551,35 +2383,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -2634,19 +2437,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"amazon-searcher-.*\",resource=\"cpu\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "amazon-searcher CPU",
@@ -2738,35 +2528,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -2821,19 +2582,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"amazon-searcher-.*\",resource=\"memory\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "amazon-searcher Memory",
@@ -2925,35 +2673,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -3008,19 +2727,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"amazon-revalidation-.*\",resource=\"cpu\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "amazon-revalidation CPU",
@@ -3112,35 +2818,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -3195,19 +2872,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"amazon-revalidation-.*\",resource=\"memory\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "amazon-revalidation Memory",
@@ -3299,35 +2963,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -3382,19 +3017,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"ebay-revalidation-.*\",resource=\"cpu\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "ebay-revalidation CPU",
@@ -3486,35 +3108,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -3569,19 +3162,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"ebay-revalidation-.*\",resource=\"memory\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "ebay-revalidation Memory",
@@ -3673,35 +3253,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -3756,19 +3307,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"gpu-poet-collector-.*\",resource=\"cpu\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "collector CPU",
@@ -3860,35 +3398,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -3943,19 +3452,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"gpu-poet-collector-.*\",resource=\"memory\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "collector Memory",
@@ -4047,35 +3543,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -4130,19 +3597,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"coinpoet-redirect-.*\",resource=\"cpu\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "coinpoet-redirect CPU",
@@ -4234,35 +3688,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -4317,19 +3742,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"coinpoet-redirect-.*\",resource=\"memory\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "coinpoet-redirect Memory",
@@ -4421,35 +3833,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -4504,19 +3887,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"indexnow-notifier-.*\",resource=\"cpu\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "indexnow-notifier CPU",
@@ -4608,35 +3978,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -4691,19 +4032,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"indexnow-notifier-.*\",resource=\"memory\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "indexnow-notifier Memory",
@@ -4795,35 +4123,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -4878,19 +4177,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"cleanup-listings-.*\",resource=\"cpu\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "cleanup-listings CPU",
@@ -4982,35 +4268,6 @@
                 "value": "linear"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Request"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    6
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "linear"
-              }
-            ]
           }
         ]
       },
@@ -5065,19 +4322,6 @@
           "legendFormat": "Limit",
           "range": true,
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "editorMode": "code",
-          "expr": "max(kube_pod_container_resource_requests{namespace=\"gpupoet-prod\",pod=~\"cleanup-listings-.*\",resource=\"memory\"})",
-          "instant": false,
-          "interval": "10s",
-          "legendFormat": "Request",
-          "range": true,
-          "refId": "C"
         }
       ],
       "title": "cleanup-listings Memory",
