@@ -94,8 +94,8 @@ spec:
       # through here: `up` and scrape_* keep the target's own instance.
       kubernetes-service-endpoints:
         metric_relabel_configs:
-          - source_labels: [job, node]
-            regex: "node-exporter;(.+)"
+          - source_labels: [service, node]
+            regex: "prometheus-prometheus-node-exporter;(.+)"
             target_label: instance
             replacement: "$1"
       kubernetes-nodes-cadvisor:
