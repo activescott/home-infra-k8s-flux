@@ -18,6 +18,12 @@
 # X-Read-Client: grafana, which picks the first route; the explicit priority puts that route
 # ahead of the others, whose priority is their rule's length. The header only selects which
 # credential is checked, so sending it without Grafana's password gets a 401.
+#
+# The GET/HEAD route excludes /.well-known/acme-challenge/ so cert-manager's HTTP-01 solver Ingress
+# answers it. Traefik redirects every :80 request to HTTPS (infrastructure/prod/configs/traefik-config.yaml)
+# and cert-manager's self-check follows the redirect, so the challenge arrives here on websecure; a
+# route that matched it would answer 401 behind basic auth and the renewal would stall
+# (activescott/home-infra-k8s-flux#623).
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -39,7 +45,7 @@ spec:
     - kind: Rule
       match: >-
         Host(`prometheus.activescott.com`) && (Method(`GET`) || Method(`HEAD`))
-        && (Path(`/-/ready`) || !(PathPrefix(`/-/`) || PathPrefix(`/api/v1/admin`) || Path(`/api/v1/write`)))
+        && (Path(`/-/ready`) || !(PathPrefix(`/-/`) || PathPrefix(`/api/v1/admin`) || Path(`/api/v1/write`) || PathPrefix(`/.well-known/acme-challenge/`)))
       middlewares:
         - name: prometheus-basic-auth
       services:
