@@ -111,7 +111,8 @@ groups:
             relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: PBFA97CFB590B2093
             model:
-              expr: '(time() - coinpoet_amazon_last_success_timestamp_seconds{instance="gpupoet.com"}) > 7200'
+              expr: '(time() - coinpoet_amazon_last_success_timestamp_seconds{instance="gpupoet.com"}) > 7200
+                or absent(coinpoet_amazon_last_success_timestamp_seconds{instance="gpupoet.com"})'
               instant: true
               range: false
           - refId: firing
@@ -125,7 +126,40 @@ groups:
           severity: critical
         annotations:
           summary: No successful Amazon searches in over 2 hours
-          description: Amazon searching has not succeeded in over 2 hours. Check amazon-searcher pod logs.
+          description: Amazon searching has not succeeded in over 2 hours, or the
+            coinpoet_amazon_last_success_timestamp_seconds series has vanished (it also vanishes
+            while the gpupoet app is down). Check amazon-searcher pod logs.
+      # `absent()` in the query, not noDataState: Alerting -- the `> 7200` / `< 1` filter
+      # returns an empty result while healthy, which Grafana also treats as no data.
+      - uid: amazonsearcherunavailable
+        title: AmazonSearcherUnavailable
+        condition: firing
+        data:
+          - refId: query
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              expr: 'kube_deployment_status_replicas_available{namespace="gpupoet-prod",deployment="amazon-searcher"} < 1
+                or absent(kube_deployment_status_replicas_available{namespace="gpupoet-prod",deployment="amazon-searcher"})'
+              instant: true
+              range: false
+          - refId: firing
+            datasourceUid: __expr__
+            model: { type: math, expression: is_number($query) || is_nan($query) || is_inf($query) }
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        missing_series_evals_to_resolve: 1
+        labels:
+          severity: critical
+        annotations:
+          summary: amazon-searcher has no available replicas, or its deployment metric is gone.
+          description: >-
+            kube_deployment_status_replicas_available for gpupoet-prod/amazon-searcher has been
+            below 1 for 10m, or the series is missing (deployment deleted, or kube-state-metrics
+            lost it). Check `kubectl -n gpupoet-prod rollout status deploy/amazon-searcher`, the
+            pod's waiting reason (`kubectl -n gpupoet-prod describe pod -l app=amazon-searcher`),
+            and that the ghcr image tag (v<timestamp>) exists. Tracked in activescott/amazon-searcher#31.
       # ProbeFailure above only sees the app's own /ops/metrics being
       # scraped -- it says nothing about whether the public URL actually
       # answers through DNS, TLS and the ingress. This is that check,

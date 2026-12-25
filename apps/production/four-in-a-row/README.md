@@ -11,8 +11,6 @@ namespace `four-in-a-row-prod`. Same shape as job-accelerator, without the worke
 - `NODE_ENV`: runtime mode, `production`.
 - `DATABASE_URL`: `postgresql://fourinarow:<password>@db:5432/fourinarow`.
 - `JWT_SECRET`: signs session cookies.
-- `SIGNUP_EMAILS`: addresses that may sign up without an invite, comma separated. Anyone
-  else needs an existing account or a pending invite.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`: `relay.email-relay.svc.cluster.local`, `587`,
   `false`.
 - `SMTP_USER`, `SMTP_PASS`: `four-in-a-row@relay.local` and its relay password.

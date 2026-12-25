@@ -89,6 +89,15 @@ spec:
     scrapeConfigs:
       kubernetes-nodes:
         enabled: false
+      # node-exporter's `instance` was the node IP on nas and the bare service name on debmini,
+      # so dashboards could not label the two alike. Name it after the node. Only metrics pass
+      # through here: `up` and scrape_* keep the target's own instance.
+      kubernetes-service-endpoints:
+        metric_relabel_configs:
+          - source_labels: [service, node]
+            regex: "prometheus-prometheus-node-exporter;(.+)"
+            target_label: instance
+            replacement: "$1"
       kubernetes-nodes-cadvisor:
         metric_relabel_configs:
           - source_labels: [__name__]
@@ -247,6 +256,13 @@ spec:
         scrape_interval: 30s
         static_configs:
           - targets: ["10.1.111.1:9100"]
+      # Proxmox host debprime: node_exporter with the textfile collector, which
+      # serves the LVM thin-pool usage written by thinpool-metrics (see
+      # ThinPool alerts under grafana/alerting/rules/proxmox-thinpool.yaml).
+      - job_name: "debprime_node"
+        scrape_interval: 30s
+        static_configs:
+          - targets: ["10.1.111.15:9100"]
       - job_name: "gpupoet_cache_metrics"
         scrape_interval: 10s
         scrape_timeout: 10s

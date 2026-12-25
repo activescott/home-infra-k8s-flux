@@ -135,6 +135,22 @@ configMapGenerator:
       labels:
         grafana_dashboard: "1"
       disableNameSuffixHash: true
+  - name: grafana-dashboard-k8s-views-nodes
+    namespace: monitoring
+    files:
+      - dashboards/k8s-views-nodes.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
+  - name: grafana-dashboard-k8s-views-pods
+    namespace: monitoring
+    files:
+      - dashboards/k8s-views-pods.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
   - name: grafana-dashboard-nas
     namespace: monitoring
     files:
@@ -174,7 +190,9 @@ configMapGenerator:
       - alerting/rules/job-accelerator-db-access.yaml
       - alerting/rules/job-accelerator.yaml
       - alerting/rules/nas.yaml
+      - alerting/rules/node-clock.yaml
       - alerting/rules/openrouter.yaml
+      - alerting/rules/proxmox-thinpool.yaml
       - alerting/rules/tayle.yaml
       - alerting/rules/tinkerbell-chat.yaml
       - alerting/rules/tinkerbell-llm-providers.yaml

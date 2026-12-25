@@ -76,7 +76,7 @@ spec:
           labels: ["repository", "organization", "enterprise", "job_name", "event_name", "job_workflow_ref", "job_workflow_name", "job_workflow_target"]
         gha_job_execution_duration_seconds:
           labels: ["repository", "organization", "enterprise", "job_name", "event_name", "job_result", "job_workflow_ref", "job_workflow_name", "job_workflow_target"]
-    # containerMode unset and no dind: the gate only runs ssh, which the runner image has.
+    # containerMode unset and no dind: the gate runs ssh, gh and Node, which the runner image has.
     template:
       spec:
         automountServiceAccountToken: false
@@ -86,7 +86,12 @@ spec:
           fsGroup: 1001
         containers:
           - name: runner
-            image: ghcr.io/actions/actions-runner:2.338.2
+            # dreamwright-runners' image: actions-runner plus libatomic1 and gh, built in
+            # ping-poet/dreamwright-infra. The plain actions-runner image lacks libatomic.so.1, so
+            # setup-node's Node 26 exits 127 (actions/runner#4640), and it has no gh, which the
+            # gate script needs. Other scale sets apt-install libatomic1 at pod start with sudo,
+            # which allowPrivilegeEscalation: false below rules out here (dreamwright#5478).
+            image: ghcr.io/ping-poet/dreamwright-runner:2.338.2@sha256:5d5c2cd0ce09b5826526d7c0dcff95aae190c0b95a1d398d2a43374316af5305
             command: ["/home/runner/run.sh"]
             env:
               - name: ACTIONS_RUNNER_HOOK_JOB_STARTED
@@ -99,14 +104,14 @@ spec:
               capabilities:
                 drop: ["ALL"]
             # The job waits on Buster for most of its run (RC7 watches him for 30 minutes),
-            # so it needs little.
+            # so it needs little. The limit is for its `npm ci`, which peaked at 1.3 GB RSS.
             resources:
               requests:
                 cpu: "100m"
                 memory: "256Mi"
               limits:
                 cpu: "1"
-                memory: "1Gi"
+                memory: "2Gi"
             volumeMounts:
               - name: work
                 mountPath: /home/runner/_work

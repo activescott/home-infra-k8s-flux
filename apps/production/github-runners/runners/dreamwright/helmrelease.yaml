@@ -51,6 +51,18 @@ spec:
     #     OOM-kills
     # 12 was tried in issue #436 and caused etcd and test timeouts in kind
     # jobs, so it stays at 8.
+    #
+    # The debmini node (Mac mini A1993, 6 cores / 32 GiB,
+    # activescott/personal#190) joins this scale set's nodes, so the 8 above
+    # is replaced by a cap of 4 jobs in total. Scott chose 4 on 2026-12-11
+    # after the thermal test pinned the package at 100 C with 6 busy threads;
+    # CPU throttling is the backstop. The requests above still apply: 4 pods
+    # request 4 CPU / 14 GiB. Olya (Dreamwright AI Assistant)
+    #
+    # Raised back to 8 on 2026-12-12 when pods spread across both nodes: with
+    # every pod on debmini, 4 queued jobs for 30+ minutes while nas idled
+    # (#601). Pods now prefer nas (see the affinity below), so debmini only
+    # takes overflow (#615).
     maxRunners: 8
     # Annotations on the listener pod so the existing kubernetes-pods
     # Prometheus scrape config picks up gha_* metrics from :8080/metrics
@@ -108,9 +120,40 @@ spec:
     # re-diff it against `helm template` with `containerMode.type: dind`.
     template:
       spec:
+        # debmini carries the NoSchedule taint, so only pods that tolerate it
+        # land there; nas1 has no such taint, so these pods still fit on both
+        # nodes. The label and taint are set by the node's k3s agent config in
+        # home-infra-private (hosts/debmini/provision.sh).
+        #
+        # nas is filled first and debmini only takes what does not fit there.
+        # History: a preferred affinity toward debmini sent every runner there,
+        # because the scheduler normalises each score plugin to 0-100 across
+        # nodes, so the preference gives debmini the full 100 whatever its
+        # weight (debmini hit 98 C while nas sat at 9% CPU, #601). An even
+        # topology spread (#602) then put about half the pods on debmini, which
+        # still sat at its 100 C limit under load (#615). The preference now
+        # points at nas, which ran at 22% CPU with 85 C peak, and the spread is
+        # gone because it would pull pods back onto debmini. A preference, not
+        # a requirement, so pods still schedule on debmini if nas is down or
+        # full. Replay: ping-poet/dreamwright#5055.
+        affinity:
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values:
+                        - nas
+        tolerations:
+          - key: dreamwright.app/workload
+            operator: Equal
+            value: ci
+            effect: NoSchedule
         initContainers:
           - name: init-dind-externals
-            image: ghcr.io/ping-poet/dreamwright-runner:2.338.2@sha256:397de775a82cce9e093edc5355839e1938e28e14fc96fee4c5dffbe03d23f8ae
+            image: ghcr.io/ping-poet/dreamwright-runner:2.338.2@sha256:5d5c2cd0ce09b5826526d7c0dcff95aae190c0b95a1d398d2a43374316af5305
             command: ["cp"]
             args: ["-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
             volumeMounts:
@@ -120,7 +163,7 @@ spec:
           # gha-runner-scale-set chart's _helpers.tpl. Keep the `--host`
           # and `--group` flags the chart relied on.
           - name: dind
-            image: docker:29.10.0-dind@sha256:4bbc7223f81db790097c6dea42fb93e05b8fead4f0431fbe6ccaba6e8473201c
+            image: docker:29.10.2-dind@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c
             args:
               - dockerd
               - --host=unix:///var/run/docker.sock
@@ -164,7 +207,7 @@ spec:
                 mountPath: /tmp
         containers:
           - name: runner
-            image: ghcr.io/ping-poet/dreamwright-runner:2.338.2@sha256:397de775a82cce9e093edc5355839e1938e28e14fc96fee4c5dffbe03d23f8ae
+            image: ghcr.io/ping-poet/dreamwright-runner:2.338.2@sha256:5d5c2cd0ce09b5826526d7c0dcff95aae190c0b95a1d398d2a43374316af5305
             command: ["/home/runner/run.sh"]
             env:
               - name: DOCKER_HOST

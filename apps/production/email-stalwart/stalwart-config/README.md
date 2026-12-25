@@ -540,7 +540,9 @@ The `remoteIp` throttle is left at 5/second — it did not fire once across thos
 and it is the one that would still matter if the NAT restriction were ever loosened.
 
 `loki_process_custom_stalwart_rate_limit_exceeded_total` and the `StalwartInboundRateLimited`
-alert were added at the same time, so the next unchosen throttle reports itself.
+alert were added at the same time, so the next unchosen throttle reports itself. The counter
+carries a `listener` label and the alert selects `listener="smtp"` (port 25, where Google's copies
+arrive), so a scanner tripping the `remoteIp` throttle on `submissions` does not page.
 
 **This change needs a `rollout restart`** — see the Rules below; the throttle is read at
 startup like the rest of the configuration.

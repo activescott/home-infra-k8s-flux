@@ -1,0 +1,118 @@
+# Grafana-managed alert rules, provisioned by the alerts sidecar (see ../README.md).
+# Grafana expands environment variables in rule labels (a literal `$` there has to be
+# written `$$`), but not in annotations or the query models under `data`, so a `$` in
+# those stays single. Checked against Grafana 13.2.
+
+apiVersion: 1
+groups:
+  # Clock health of every node-exporter target (activescott/home-infra-k8s-flux#588).
+  # The nas node ran 34 days with no NTP client and drifted 102 s, which made
+  # Stalwart reject correct TOTP codes.
+  #
+  # Prometheus and Loki run on the nas node, so time() - node_time_seconds and
+  # Loki's ingest timestamps are measured with the same clock they would be
+  # judging and can never show its drift. These rules read the kernel's own
+  # flags instead: node_timex_sync_status is 0 while no NTP daemon has
+  # synchronised the clock, and node_timex_maxerror_seconds is the kernel's
+  # upper bound on the error (16 s once unsynchronised, about 0.02 s under
+  # chrony). node_timex_offset_seconds is not used: it stayed 0 on the nas for
+  # the whole 34 days, because the kernel offset is only set by a daemon that
+  # feeds it.
+  #
+  # debeth is excluded by host!="debeth" because DebethClockUnsynced already
+  # covers it. The nas series carry no host label, so the matcher keeps them.
+  - orgId: 1
+    name: node-clock
+    folder: nas1
+    interval: 1m
+    rules:
+      - uid: nodeclocknotsynchronised
+        title: NodeClockNotSynchronised
+        condition: firing
+        data:
+          - refId: query
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              expr: 'max by (node, instance) (node_timex_sync_status{host!="debeth"}) == 0'
+              instant: true
+              range: false
+          - refId: firing
+            datasourceUid: __expr__
+            model: { type: math, expression: is_number($query) || is_nan($query) || is_inf($query) }
+        noDataState: OK
+        execErrState: Error
+        for: 15m
+        missing_series_evals_to_resolve: 1
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Clock on node {{ $labels.node }} is not NTP-synchronised'
+          description: >-
+            The kernel on node {{ $labels.node }} has reported its clock unsynchronised for 15
+            minutes, so it is probably drifting. Anything time-sensitive on that node is wrong by
+            the drift: TOTP logins, TLS validity, token expiry, log and metric timestamps.
+          runbook_url: https://github.com/activescott/home-infra-k8s-flux/blob/main/apps/production/monitoring/runbooks/NodeClock.md#nodeclocknotsynchronised
+          repo: activescott/home-infra-k8s-flux
+      # A daemon can be running and still have lost every source. maxerror is
+      # the kernel's bound on the error: it grows while no source answers and
+      # is capped at 16 s. Under chrony it sits near 0.02 s, so 1 s means the
+      # bound is lost, long before the clock is wrong by a TOTP step (30 s).
+      - uid: nodeclockerrorboundhigh
+        title: NodeClockErrorBoundHigh
+        condition: firing
+        data:
+          - refId: query
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              expr: 'max by (node, instance) (node_timex_maxerror_seconds{host!="debeth"}) > 1'
+              instant: true
+              range: false
+          - refId: firing
+            datasourceUid: __expr__
+            model: { type: math, expression: is_number($query) || is_nan($query) || is_inf($query) }
+        noDataState: OK
+        execErrState: Error
+        for: 15m
+        missing_series_evals_to_resolve: 1
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Clock on node {{ $labels.node }} may be off by up to {{ $values.query.Value | humanizeDuration }}'
+          description: >-
+            The kernel's error bound for the clock on node {{ $labels.node }} has been over 1
+            second for 15 minutes: no time source has answered recently, so the clock is no longer
+            known to be correct even if a sync daemon is running.
+          runbook_url: https://github.com/activescott/home-infra-k8s-flux/blob/main/apps/production/monitoring/runbooks/NodeClock.md#nodeclockerrorboundhigh
+          repo: activescott/home-infra-k8s-flux
+      # The two rules above compare against a series. If node-exporter stops
+      # exposing node_timex_* on the nas (collector disabled, scrape label
+      # changed, pod gone) they say nothing, so this is their dead-man.
+      - uid: nodeclockmetricsabsent
+        title: NodeClockMetricsAbsent
+        condition: firing
+        data:
+          - refId: query
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              expr: 'absent(node_timex_sync_status{node="nas"})'
+              instant: true
+              range: false
+          - refId: firing
+            datasourceUid: __expr__
+            model: { type: math, expression: is_number($query) || is_nan($query) || is_inf($query) }
+        noDataState: OK
+        execErrState: Error
+        for: 1h
+        missing_series_evals_to_resolve: 1
+        labels:
+          severity: warning
+        annotations:
+          summary: No node_timex_sync_status series for the nas node
+          description: >-
+            Prometheus has had no node_timex_sync_status series for node nas for an hour, so
+            NodeClockNotSynchronised and NodeClockErrorBoundHigh are blind there.
+          runbook_url: https://github.com/activescott/home-infra-k8s-flux/blob/main/apps/production/monitoring/runbooks/NodeClock.md#nodeclockmetricsabsent
+          repo: activescott/home-infra-k8s-flux

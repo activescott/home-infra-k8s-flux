@@ -131,6 +131,22 @@ spec:
         - port: 22
           protocol: TCP
 
+    # pve-new (Proxmox), for ProxyJump.
+    - to:
+        - ipBlock:
+            cidr: 10.1.111.16/32
+      ports:
+        - port: 22
+          protocol: TCP
+
+    # win-test (Windows test VM on pve-new, activescott/personal#187), for ProxyJump.
+    - to:
+        - ipBlock:
+            cidr: 10.1.111.37/32
+      ports:
+        - port: 22
+          protocol: TCP
+
     # nas, the node this pod runs on, for ProxyJump. A pod reaching its own node's address
     # needs nothing beyond this ipBlock: the 6443 rule above already relies on it for the same
     # address, and ingress to a node is not subject to pod NetworkPolicy. It does need the
@@ -138,6 +154,15 @@ spec:
     - to:
         - ipBlock:
             cidr: 10.1.111.10/32
+      ports:
+        - port: 22
+          protocol: TCP
+
+    # mac-mini, for ProxyJump and setting it up as a home-cluster node for CI runners
+    # (activescott/personal#190).
+    - to:
+        - ipBlock:
+            cidr: 10.1.111.7/32
       ports:
         - port: 22
           protocol: TCP
