@@ -3,7 +3,7 @@ resources:
   - ../../base/configs/image-scanning-webhook-receiver
   - image-scanning
   - image-update-automation
-  - ../controllers/cert-manager
+  - cert-manager-clusterissuers
   # k3s bundles Traefik; customize it via HelmChartConfig instead of a separate HelmRelease
   - traefik-config.yaml
   - traefik-rbac.yaml
