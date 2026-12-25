@@ -3,5 +3,4 @@
   value:
     - hosts:
         - gpupoet.com
-        - www.gpupoet.com
       secretName: gpupoet-com-tls

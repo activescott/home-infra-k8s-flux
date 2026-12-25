@@ -19,7 +19,7 @@ spec:
                 name: app
                 port:
                   name: web-ui
-  tls: # secret is owned by the Certificate in app-ingress-certificate.yaml (gpupoet.com + www.gpupoet.com); no cluster-issuer annotation here, so the ingress-shim must not create it
+  tls: # secret is owned by Certificate gpupoet-www-tls in app-ingress-certificate.yaml; no cluster-issuer annotation here, so the ingress-shim must not create it
     - hosts:
         - "www.gpupoet.com"
-      secretName: gpupoet-com-tls
+      secretName: gpupoet-www-tls
