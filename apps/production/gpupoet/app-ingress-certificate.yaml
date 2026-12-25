@@ -1,4 +1,9 @@
-# Certificate for gpupoet.com and www.gpupoet.com
+# Certificates for gpupoet.com and www.gpupoet.com, one each, in separate
+# Secrets. They were one Certificate with both names, which Let's Encrypt
+# rate-limited (5 per exact set per 7 days) after the ingress-shim and Flux
+# rewrote it back and forth (activescott/home-infra-k8s-flux#629). A single
+# name per Certificate is a different identifier set, so it is not limited,
+# and neither Certificate can break the other.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -11,4 +16,16 @@ spec:
     kind: ClusterIssuer
   dnsNames:
     - gpupoet.com
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gpupoet-www-tls
+  namespace: gpupoet-prod
+spec:
+  secretName: gpupoet-www-tls
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+  dnsNames:
     - www.gpupoet.com
