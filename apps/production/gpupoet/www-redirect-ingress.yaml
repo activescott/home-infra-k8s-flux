@@ -7,8 +7,6 @@ metadata:
     # to reference the middleware use:  <middleware-namespace>-<middleware-name>@kubernetescrd
     #   per https://doc.traefik.io/traefik/v2.2/middlewares/overview/#provider-namespace
     traefik.ingress.kubernetes.io/router.middlewares: gpupoet-prod-www-redirect@kubernetescrd
-    # issue a cert with cert-manager for www.gpupoet.com
-    cert-manager.io/cluster-issuer: "letsencrypt-production"
 spec:
   rules:
     - host: "www.gpupoet.com"
@@ -21,7 +19,7 @@ spec:
                 name: app
                 port:
                   name: web-ui
-  tls: # TLS configuration using cert-manager
+  tls: # secret is owned by the Certificate in app-ingress-certificate.yaml (gpupoet.com + www.gpupoet.com); no cluster-issuer annotation here, so the ingress-shim must not create it
     - hosts:
         - "www.gpupoet.com"
-      secretName: gpupoet-com-tls # Reuse existing certificate that covers both domains
+      secretName: gpupoet-com-tls
