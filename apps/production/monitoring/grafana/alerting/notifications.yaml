@@ -1,5 +1,5 @@
 # Where every Grafana-managed alert goes. The root contact point, "home-alerts", has three
-# integrations: the Dreamwright alerts Slack channel, the Telegram chat Alertmanager used before
+# integrations: the Slack channel its webhook posts to, the Telegram chat Alertmanager used before
 # #537 (#537 decision on #539: one alerting system, not one destination), and Pushover at normal
 # priority. A second contact point, "home-alerts-critical", has the same Slack and
 # Telegram plus Pushover at emergency priority, and takes every severity=critical alert

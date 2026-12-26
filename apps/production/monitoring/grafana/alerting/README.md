@@ -2,7 +2,7 @@
 
 Every alert rule for the cluster lives here, as a Grafana alert-rule provisioning file. Every
 notification goes to `home-alerts`, or to `home-alerts-critical` when the alert is
-`severity=critical`. Both fan out to the Dreamwright alerts Slack channel, the Telegram chat
+`severity=critical`. Both fan out to the Slack channel the webhook posts to, the Telegram chat
 Alertmanager posted to before #537 (#537 decision on #539: one alerting system, not one
 destination) and Pushover; see Pushover below for how the two differ. Prometheus now evaluates no
 rules and Alertmanager is off.
@@ -11,10 +11,10 @@ Prometheus's `ALERTS` series went with them. A dashboard panel that shows alerts
 `alertlist` panel filtered by labels (`alertInstanceLabelFilter`), as on the email, fernfiles,
 gpupoet and tinkerbell dashboards.
 
-| File                 | What it provisions                                                            |
-| -------------------- | ----------------------------------------------------------------------------- |
+| File                 | What it provisions                                                              |
+| -------------------- | ------------------------------------------------------------------------------- |
 | `notifications.yaml` | The `home-alerts` and `home-alerts-critical` contact points and the policy tree |
-| `rules/<group>.yaml` | One rule group each, all in the `nas1` folder, evaluated every 1m             |
+| `rules/<group>.yaml` | One rule group each, all in the `nas1` folder, evaluated every 1m               |
 
 ## How it gets into Grafana
 
