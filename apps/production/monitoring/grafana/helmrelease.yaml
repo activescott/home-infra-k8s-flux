@@ -119,6 +119,16 @@ spec:
         secretKeyRef:
           name: grafana-alerts-telegram
           key: chat_id
+      # The Pushover application token and user key, substituted into
+      # alerting/notifications.yaml. See alerting/README.md for how to set them.
+      GRAFANA_ALERTS_PUSHOVER_API_TOKEN:
+        secretKeyRef:
+          name: grafana-alerts-pushover
+          key: api_token
+      GRAFANA_ALERTS_PUSHOVER_USER_KEY:
+        secretKeyRef:
+          name: grafana-alerts-pushover
+          key: user_key
 
     # Provision both Prometheus and Loki datasources.
     #
