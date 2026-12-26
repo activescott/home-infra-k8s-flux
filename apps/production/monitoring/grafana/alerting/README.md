@@ -1,7 +1,7 @@
 # Grafana-managed alerting
 
 Every alert rule for the cluster lives here, as a Grafana alert-rule provisioning file. Every
-notification goes to `dreamwright-alerts`, or to `dreamwright-alerts-critical` when the alert is
+notification goes to `home-alerts`, or to `home-alerts-critical` when the alert is
 `severity=critical`. Both fan out to the Dreamwright alerts Slack channel, the Telegram chat
 Alertmanager posted to before #537 (#537 decision on #539: one alerting system, not one
 destination) and Pushover; see Pushover below for how the two differ. Prometheus now evaluates no
@@ -13,7 +13,7 @@ gpupoet and tinkerbell dashboards.
 
 | File                 | What it provisions                                                            |
 | -------------------- | ----------------------------------------------------------------------------- |
-| `notifications.yaml` | The `dreamwright-alerts` and `dreamwright-alerts-critical` contact points and the policy tree |
+| `notifications.yaml` | The `home-alerts` and `home-alerts-critical` contact points and the policy tree |
 | `rules/<group>.yaml` | One rule group each, all in the `nas1` folder, evaluated every 1m             |
 
 ## How it gets into Grafana
@@ -111,9 +111,9 @@ read the annotations in that response too.
 
 Pushover is how a critical alert wakes Scott through iPhone Focus. Two contact points use it:
 
-- `dreamwright-alerts` (every alert that is not critical) sends at priority 0. It is an ordinary
+- `home-alerts` (every alert that is not critical) sends at priority 0. It is an ordinary
   notification, so Focus filters it. Pushover must not be in any Focus's allowed apps.
-- `dreamwright-alerts-critical` (every `severity=critical` alert, by the route in
+- `home-alerts-critical` (every `severity=critical` alert, by the route in
   `notifications.yaml`) also sends Slack and Telegram, and Pushover at priority 2. On iOS that
   arrives as a Critical Alert, which passes Focus and the silent switch, and Pushover repeats it
   every 60 s until it is acknowledged in the app or 3600 s pass. The iOS setting Settings >

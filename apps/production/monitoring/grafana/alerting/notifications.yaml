@@ -1,7 +1,7 @@
-# Where every Grafana-managed alert goes. The root contact point, "dreamwright-alerts", has three
+# Where every Grafana-managed alert goes. The root contact point, "home-alerts", has three
 # integrations: the Dreamwright alerts Slack channel, the Telegram chat Alertmanager used before
 # #537 (#537 decision on #539: one alerting system, not one destination), and Pushover at normal
-# priority. A second contact point, "dreamwright-alerts-critical", has the same Slack and
+# priority. A second contact point, "home-alerts-critical", has the same Slack and
 # Telegram plus Pushover at emergency priority, and takes every severity=critical alert
 # (activescott/home-infra-k8s-flux#638). Provisioning the policy tree replaces the whole tree,
 # so the policies below are the only routes there are. See ./README.md.
@@ -14,22 +14,22 @@
 apiVersion: 1
 contactPoints:
   - orgId: 1
-    name: dreamwright-alerts
+    name: home-alerts
     receivers:
-      - uid: dreamwright-alerts-slack
+      - uid: home-alerts-slack
         type: slack
         settings:
           url: $GRAFANA_ALERTS_SLACK_WEBHOOK_URL
         disableResolveMessage: false
-      - uid: dreamwright-alerts-telegram
+      - uid: home-alerts-telegram
         type: telegram
         settings:
           bottoken: $GRAFANA_ALERTS_TELEGRAM_BOT_TOKEN
           chatid: $GRAFANA_ALERTS_TELEGRAM_CHAT_ID
         disableResolveMessage: false
       # Normal priority, so Focus filters it. Critical alerts take the route to
-      # dreamwright-alerts-critical instead.
-      - uid: dreamwright-alerts-pushover
+      # home-alerts-critical instead.
+      - uid: home-alerts-pushover
         type: pushover
         settings:
           apiToken: $GRAFANA_ALERTS_PUSHOVER_API_TOKEN
@@ -43,20 +43,20 @@ contactPoints:
   # below. Slack and Telegram are repeated here because a route replaces the receiver, it does
   # not add to it.
   - orgId: 1
-    name: dreamwright-alerts-critical
+    name: home-alerts-critical
     receivers:
-      - uid: dreamwright-alerts-critical-slack
+      - uid: home-alerts-critical-slack
         type: slack
         settings:
           url: $GRAFANA_ALERTS_SLACK_WEBHOOK_URL
         disableResolveMessage: false
-      - uid: dreamwright-alerts-critical-telegram
+      - uid: home-alerts-critical-telegram
         type: telegram
         settings:
           bottoken: $GRAFANA_ALERTS_TELEGRAM_BOT_TOKEN
           chatid: $GRAFANA_ALERTS_TELEGRAM_CHAT_ID
         disableResolveMessage: false
-      - uid: dreamwright-alerts-critical-pushover
+      - uid: home-alerts-critical-pushover
         type: pushover
         settings:
           apiToken: $GRAFANA_ALERTS_PUSHOVER_API_TOKEN
@@ -77,7 +77,7 @@ contactPoints:
 # under one name, and group_by alertname puts both in the same message anyway.
 policies:
   - orgId: 1
-    receiver: dreamwright-alerts
+    receiver: home-alerts
     group_by:
       - grafana_folder
       - alertname
@@ -88,7 +88,7 @@ policies:
       # The per-login FYI from #535 keeps the timing its Alertmanager route had: sent at once,
       # repeated daily while a session lasts. Until #537 it went to Scott alone on Telegram;
       # now it goes to both integrations on the one contact point, like everything else.
-      - receiver: dreamwright-alerts
+      - receiver: home-alerts
         object_matchers:
           - ["alertname", "=", "OlyaRoJobAcceleratorDbConnection"]
         group_wait: 0s
@@ -96,6 +96,6 @@ policies:
       # Anything labelled severity=critical wakes Scott through Focus, via Pushover emergency
       # priority. Placed after the route above, which is severity=info, so order does not matter
       # today; the first matching route wins, so keep a more specific critical route above this.
-      - receiver: dreamwright-alerts-critical
+      - receiver: home-alerts-critical
         object_matchers:
           - ["severity", "=", "critical"]
