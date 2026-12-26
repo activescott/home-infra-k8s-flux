@@ -22,6 +22,9 @@ spec:
       # /data/pgdata is left as it was, as the rollback. On every later boot
       # both log a skip and exit. Remove them, /data/pgdata and
       # /data/pg18-to-19 together, once 19 has run cleanly for a day.
+      # To roll back, revert this change. To try again afterwards, first delete
+      # /data/pgdata19 and /data/pg18-to-19: once 18 has served again, dump-pg18
+      # refuses to continue and the pod stays in Init.
       initContainers:
         - name: dump-pg18
           # The image that wrote /data/pgdata.
@@ -79,10 +82,12 @@ spec:
                 secretKeyRef:
                   name: db-creds
                   key: POSTGRES_USER
-          command: ["sh", "-c"]
+          command: ["bash", "-c"]
           args:
             - |
-              set -eu
+              # pipefail: a sed that dies mid-file must fail the restore, not
+              # hand psql a short dump that ends cleanly.
+              set -euo pipefail
               log() { echo "pg-upgrade-19: $*"; }
               fail() { trap - EXIT; log "event=restore_failed reason=$1"; exit 1; }
               trap 'rc=$?; [ "$rc" -eq 0 ] || log "event=restore_failed exit=$rc"' EXIT
@@ -92,6 +97,9 @@ spec:
                 exit 0
               fi
               tail -n 5 "$dir/dump.sql" | grep -q 'PostgreSQL database cluster dump complete' || fail dump_incomplete
+              # mv below would nest the new cluster inside a leftover directory
+              # and the entrypoint would initdb an empty one.
+              [ ! -e /data/pgdata19 ] || fail pgdata19_exists_without_version
               start=$(date +%s)
               log "event=restore_started"
               # Built under another name and renamed only when complete: the
