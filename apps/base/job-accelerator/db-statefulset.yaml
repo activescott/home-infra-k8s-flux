@@ -14,9 +14,129 @@ spec:
         app: db
         app.activescott.com/component: db
     spec:
+      # One-time move from Postgres 18 to 19 (activescott/job-accelerator#413).
+      # 19 will not start on an 18 data directory, so these dump the 18
+      # cluster in /data/pgdata and restore it into /data/pgdata19, which the
+      # postgres container serves. The servers they start listen on a socket
+      # inside this pod only, so nothing writes during the move.
+      # /data/pgdata is left as it was, as the rollback. On every later boot
+      # both log a skip and exit. Remove them, /data/pgdata and
+      # /data/pg18-to-19 together, once 19 has run cleanly for a day.
+      # To roll back, revert this change. To try again afterwards, first delete
+      # /data/pgdata19 and /data/pg18-to-19: once 18 has served again, dump-pg18
+      # refuses to continue and the pod stays in Init.
+      initContainers:
+        - name: dump-pg18
+          # The image that wrote /data/pgdata.
+          image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-creds
+                  key: POSTGRES_USER
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              log() { echo "pg-upgrade-19: $*"; }
+              fail() { trap - EXIT; log "event=dump_failed reason=$1"; exit 1; }
+              trap 'rc=$?; [ "$rc" -eq 0 ] || log "event=dump_failed exit=$rc"' EXIT
+              dir=/data/pg18-to-19
+              checkpoint() { pg_controldata /data/pgdata | sed -n 's/^Latest checkpoint location: *//p'; }
+              if [ -s "$dir/dump.sql" ]; then
+                # 18 serving again after the dump (a rollback) would leave
+                # pgdata19 stale; stop rather than serve it.
+                [ "$(checkpoint)" = "$(cat "$dir/pg18-checkpoint")" ] || fail pgdata_changed_since_dump
+                log "event=dump_skipped reason=dump_exists"
+                exit 0
+              fi
+              [ "$(cat /data/pgdata/PG_VERSION)" = 18 ] || fail pgdata_not_18
+              start=$(date +%s)
+              log "event=dump_started"
+              mkdir -p "$dir"
+              chown postgres:postgres "$dir"
+              chmod 0700 "$dir"
+              gosu postgres pg_ctl -D /data/pgdata -w -o "-c listen_addresses='' -c unix_socket_directories=/var/run/postgresql" start
+              gosu postgres pg_dumpall -h /var/run/postgresql -U "$POSTGRES_USER" -f "$dir/dump.sql.partial"
+              gosu postgres pg_ctl -D /data/pgdata -w -m fast stop
+              tail -n 5 "$dir/dump.sql.partial" | grep -q 'PostgreSQL database cluster dump complete' || fail dump_incomplete
+              checkpoint > "$dir/pg18-checkpoint"
+              mv "$dir/dump.sql.partial" "$dir/dump.sql"
+              log "event=dump_done bytes=$(wc -c < "$dir/dump.sql") seconds=$(($(date +%s) - start))"
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /data
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "0.1"
+              memory: "256Mi"
+        - name: restore-pg19
+          image: postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-creds
+                  key: POSTGRES_USER
+          command: ["bash", "-c"]
+          args:
+            - |
+              # pipefail: a sed that dies mid-file must fail the restore, not
+              # hand psql a short dump that ends cleanly.
+              set -euo pipefail
+              log() { echo "pg-upgrade-19: $*"; }
+              fail() { trap - EXIT; log "event=restore_failed reason=$1"; exit 1; }
+              trap 'rc=$?; [ "$rc" -eq 0 ] || log "event=restore_failed exit=$rc"' EXIT
+              dir=/data/pg18-to-19
+              if [ -s /data/pgdata19/PG_VERSION ]; then
+                log "event=restore_skipped reason=pgdata19_exists"
+                exit 0
+              fi
+              tail -n 5 "$dir/dump.sql" | grep -q 'PostgreSQL database cluster dump complete' || fail dump_incomplete
+              # mv below would nest the new cluster inside a leftover directory
+              # and the entrypoint would initdb an empty one.
+              [ ! -e /data/pgdata19 ] || fail pgdata19_exists_without_version
+              start=$(date +%s)
+              log "event=restore_started"
+              # Built under another name and renamed only when complete: the
+              # image's entrypoint skips init on any dir with a PG_VERSION, so
+              # a half-restored pgdata19 would be served as if it were whole.
+              new=/data/pgdata19.partial
+              rm -rf "$new"
+              mkdir -p "$new"
+              chown postgres:postgres "$new"
+              chmod 0700 "$new"
+              # The same bootstrap superuser the entrypoint's initdb uses.
+              gosu postgres initdb -D "$new" --username="$POSTGRES_USER"
+              # Holds the entrypoint's "host all all all scram-sha-256" line.
+              gosu postgres cp /data/pgdata/pg_hba.conf "$new/pg_hba.conf"
+              gosu postgres pg_ctl -D "$new" -w -o "-c listen_addresses='' -c unix_socket_directories=/var/run/postgresql" start
+              # pg_dumpall always emits CREATE ROLE for the role it ran as,
+              # which initdb has already made; anything else failing stops.
+              # Errors still reach the log on stderr.
+              sed "/^CREATE ROLE $POSTGRES_USER;\$/d" "$dir/dump.sql" \
+                | gosu postgres psql -X -q -v ON_ERROR_STOP=1 -h /var/run/postgresql -U "$POSTGRES_USER" -d postgres > /dev/null
+              gosu postgres vacuumdb -h /var/run/postgresql -U "$POSTGRES_USER" --all --analyze-only --quiet
+              gosu postgres pg_ctl -D "$new" -w -m fast stop
+              mv "$new" /data/pgdata19
+              log "event=restore_done seconds=$(($(date +%s) - start))"
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /data
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "0.1"
+              memory: "256Mi"
       containers:
         - name: postgres
-          image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+          image: postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
           env:
             - name: POSTGRES_DB
               valueFrom:
@@ -33,8 +153,9 @@ spec:
                 secretKeyRef:
                   name: db-creds
                   key: POSTGRES_PASSWORD
+            # Written by restore-pg19 above. /data/pgdata is the 18 cluster.
             - name: PGDATA
-              value: /data/pgdata
+              value: /data/pgdata19
           ports:
             - containerPort: 5432
           volumeMounts:
