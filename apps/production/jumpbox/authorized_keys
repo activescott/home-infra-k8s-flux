@@ -3,3 +3,9 @@
 # dreamwright-default is the default key in the Dreamwright agents host's ssh-agent
 # (ping-poet/dreamwright#123).
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJXRJkV6GzFithKv3CLT+i8pqsvEwohGaldjxNZdTgLr dreamwright-default
+#
+# olya-migration-139: one-off key for moving Olya's host to the Proxmox VM (activescott/personal#139).
+# It can only open a connection to dw-olya's ssh port, no shell, no other forward. Remove this
+# line and the 10.1.111.36:22 entries in sshd_config and jumpbox-networkpolicy.yaml after step M
+# of the runbook.
+restrict,port-forwarding,permitopen="10.1.111.36:22" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMF1LYezEnBredhmEA76i1M7Ylc2czdZRmfPDMXWvkGH olya-migration-139
