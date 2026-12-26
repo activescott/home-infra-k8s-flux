@@ -34,6 +34,14 @@ secretGenerator:
       disableNameSuffixHash: true
     envs:
       - .env.secret.grafana-alerts-telegram.encrypted
+  # The Pushover application token and user key (alerting/notifications.yaml). See
+  # alerting/README.md.
+  - name: grafana-alerts-pushover
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+    envs:
+      - .env.secret.grafana-alerts-pushover.encrypted
 
 # Dashboards checked in here are picked up by the Grafana sidecar (enabled in
 # helmrelease.yaml under sidecar.dashboards). The sidecar watches ConfigMaps

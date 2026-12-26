@@ -1,15 +1,16 @@
-# Where every Grafana-managed alert goes: one contact point, "dreamwright-alerts", with two
-# integrations -- the Dreamwright alerts Slack channel and the Telegram chat Alertmanager used
-# before #537 (#537 decision on #539: one alerting system, not one destination). Both
-# integrations fire for every notification the contact point receives. Provisioning the policy
-# tree replaces the whole tree, so the root policy below is the only route there is. See
-# ./README.md.
+# Where every Grafana-managed alert goes. The root contact point, "dreamwright-alerts", has three
+# integrations: the Dreamwright alerts Slack channel, the Telegram chat Alertmanager used before
+# #537 (#537 decision on #539: one alerting system, not one destination), and Pushover at normal
+# priority. A second contact point, "dreamwright-alerts-critical", has the same Slack and
+# Telegram plus Pushover at emergency priority, and takes every severity=critical alert
+# (activescott/home-infra-k8s-flux#638). Provisioning the policy tree replaces the whole tree,
+# so the policies below are the only routes there are. See ./README.md.
 #
-# Neither credential is in git in plaintext. GRAFANA_ALERTS_SLACK_WEBHOOK_URL and
-# GRAFANA_ALERTS_TELEGRAM_BOT_TOKEN/_CHAT_ID come from the grafana-alerts-slack and
-# grafana-alerts-telegram Secrets (../.env.secret.grafana-alerts-{slack,telegram}.encrypted,
-# wired up under envValueFrom in ../helmrelease.yaml), and Grafana substitutes them when it
-# reads this file.
+# No credential is in git in plaintext. GRAFANA_ALERTS_SLACK_WEBHOOK_URL,
+# GRAFANA_ALERTS_TELEGRAM_BOT_TOKEN/_CHAT_ID and GRAFANA_ALERTS_PUSHOVER_API_TOKEN/_USER_KEY come
+# from the grafana-alerts-slack, grafana-alerts-telegram and grafana-alerts-pushover Secrets
+# (../.env.secret.grafana-alerts-{slack,telegram,pushover}.encrypted, wired up under
+# envValueFrom in ../helmrelease.yaml), and Grafana substitutes them when it reads this file.
 apiVersion: 1
 contactPoints:
   - orgId: 1
@@ -25,6 +26,45 @@ contactPoints:
         settings:
           bottoken: $GRAFANA_ALERTS_TELEGRAM_BOT_TOKEN
           chatid: $GRAFANA_ALERTS_TELEGRAM_CHAT_ID
+        disableResolveMessage: false
+      # Normal priority, so Focus filters it. Critical alerts take the route to
+      # dreamwright-alerts-critical instead.
+      - uid: dreamwright-alerts-pushover
+        type: pushover
+        settings:
+          apiToken: $GRAFANA_ALERTS_PUSHOVER_API_TOKEN
+          userKey: $GRAFANA_ALERTS_PUSHOVER_USER_KEY
+          priority: 0
+        disableResolveMessage: false
+
+  # Critical alerts: the same Slack and Telegram, plus Pushover at emergency priority, which
+  # arrives as an iOS Critical Alert (through Focus and the silent switch) and repeats every
+  # `retry` seconds until acknowledged or `expire` seconds pass. Routed to by severity=critical
+  # below. Slack and Telegram are repeated here because a route replaces the receiver, it does
+  # not add to it.
+  - orgId: 1
+    name: dreamwright-alerts-critical
+    receivers:
+      - uid: dreamwright-alerts-critical-slack
+        type: slack
+        settings:
+          url: $GRAFANA_ALERTS_SLACK_WEBHOOK_URL
+        disableResolveMessage: false
+      - uid: dreamwright-alerts-critical-telegram
+        type: telegram
+        settings:
+          bottoken: $GRAFANA_ALERTS_TELEGRAM_BOT_TOKEN
+          chatid: $GRAFANA_ALERTS_TELEGRAM_CHAT_ID
+        disableResolveMessage: false
+      - uid: dreamwright-alerts-critical-pushover
+        type: pushover
+        settings:
+          apiToken: $GRAFANA_ALERTS_PUSHOVER_API_TOKEN
+          userKey: $GRAFANA_ALERTS_PUSHOVER_USER_KEY
+          priority: 2
+          okPriority: 0
+          retry: 60
+          expire: 3600
         disableResolveMessage: false
 
 # Same grouping and timing Alertmanager used (route in ../../prometheus/helmrelease.yaml before
@@ -53,3 +93,9 @@ policies:
           - ["alertname", "=", "OlyaRoJobAcceleratorDbConnection"]
         group_wait: 0s
         repeat_interval: 24h
+      # Anything labelled severity=critical wakes Scott through Focus, via Pushover emergency
+      # priority. Placed after the route above, which is severity=info, so order does not matter
+      # today; the first matching route wins, so keep a more specific critical route above this.
+      - receiver: dreamwright-alerts-critical
+        object_matchers:
+          - ["severity", "=", "critical"]

@@ -1,9 +1,10 @@
 # Grafana-managed alerting
 
-Every alert rule for the cluster lives here, as a Grafana alert-rule provisioning file, and
-every notification goes to one contact point, `dreamwright-alerts`, which fans out to both the
-Dreamwright alerts Slack channel and the Telegram chat Alertmanager posted to before #537
-(#537 decision on #539: one alerting system, not one destination). Prometheus now evaluates no
+Every alert rule for the cluster lives here, as a Grafana alert-rule provisioning file. Every
+notification goes to `dreamwright-alerts`, or to `dreamwright-alerts-critical` when the alert is
+`severity=critical`. Both fan out to the Dreamwright alerts Slack channel, the Telegram chat
+Alertmanager posted to before #537 (#537 decision on #539: one alerting system, not one
+destination) and Pushover; see Pushover below for how the two differ. Prometheus now evaluates no
 rules and Alertmanager is off.
 
 Prometheus's `ALERTS` series went with them. A dashboard panel that shows alerts is an
@@ -12,7 +13,7 @@ gpupoet and tinkerbell dashboards.
 
 | File                 | What it provisions                                                            |
 | -------------------- | ----------------------------------------------------------------------------- |
-| `notifications.yaml` | The `dreamwright-alerts` contact point (Slack + Telegram) and the policy tree |
+| `notifications.yaml` | The `dreamwright-alerts` and `dreamwright-alerts-critical` contact points and the policy tree |
 | `rules/<group>.yaml` | One rule group each, all in the `nas1` folder, evaluated every 1m             |
 
 ## How it gets into Grafana
@@ -105,3 +106,27 @@ docker exec grafana-alerting-check wget -Y off -qO- http://admin:admin@127.0.0.1
 Expect `finished to provision alerting` in the log and every rule in the API response. Grafana
 accepts a broken annotation template without complaint (it stored `{{ $$labels.x }}` as is), so
 read the annotations in that response too.
+
+## Pushover
+
+Pushover is how a critical alert wakes Scott through iPhone Focus. Two contact points use it:
+
+- `dreamwright-alerts` (every alert that is not critical) sends at priority 0. It is an ordinary
+  notification, so Focus filters it. Pushover must not be in any Focus's allowed apps.
+- `dreamwright-alerts-critical` (every `severity=critical` alert, by the route in
+  `notifications.yaml`) also sends Slack and Telegram, and Pushover at priority 2. On iOS that
+  arrives as a Critical Alert, which passes Focus and the silent switch, and Pushover repeats it
+  every 60 s until it is acknowledged in the app or 3600 s pass. The iOS setting Settings >
+  Notifications > Pushover > Critical Alerts must be on.
+
+The application token and user key are in `../.env.secret.grafana-alerts-pushover.encrypted` (keys
+`api_token` and `user_key`). They reach Grafana as `GRAFANA_ALERTS_PUSHOVER_API_TOKEN` and
+`GRAFANA_ALERTS_PUSHOVER_USER_KEY` (`envValueFrom` in `../helmrelease.yaml`). To set or rotate them:
+
+```
+./scripts/onepassword-secrets.mts edit apps/production/monitoring/grafana/.env.secret.grafana-alerts-pushover.encrypted
+```
+
+Grafana reads environment variables only at startup, so a new value takes effect once the Grafana
+pod restarts. A rule must carry `severity: critical` to wake anyone; a rule with no severity label
+goes out at priority 0.
