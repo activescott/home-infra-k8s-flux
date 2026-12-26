@@ -166,3 +166,12 @@ spec:
       ports:
         - port: 22
           protocol: TCP
+
+    # dw-olya, Olya's host on the Proxmox VM (activescott/personal#139), for ProxyJump from the
+    # migration key only. Remove after step M of the runbook.
+    - to:
+        - ipBlock:
+            cidr: 10.1.111.36/32
+      ports:
+        - port: 22
+          protocol: TCP
