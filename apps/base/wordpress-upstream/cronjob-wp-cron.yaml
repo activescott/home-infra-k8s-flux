@@ -41,7 +41,7 @@ spec:
             # container and the second pass, finding index.php, skips the copy and writes
             # wp-config.php. This pod has restartPolicy Never, so it makes the second pass itself.
             - name: install-core
-              image: wordpress:7.2.0-php8.3-apache@sha256:4970ecc8fd82e1372e52efe925e438ab9dbe53059778a1607954802c07cf4b5b
+              image: wordpress:7.2.0-php8.3-apache@sha256:02ef7e6591ddaf2d34d17412c4b2119a49097a125739e59ff4cac4c7866e47e8
               command: ["sh", "-c"]
               args: ["docker-ensure-installed.sh true || docker-ensure-installed.sh true"]
               workingDir: /var/www/html
@@ -76,7 +76,7 @@ spec:
             # by www-data.
             - name: wp-cron
               # Keep in step with the Deployment; Renovate bumps both.
-              image: wordpress:7.2.0-php8.3-apache@sha256:4970ecc8fd82e1372e52efe925e438ab9dbe53059778a1607954802c07cf4b5b
+              image: wordpress:7.2.0-php8.3-apache@sha256:02ef7e6591ddaf2d34d17412c4b2119a49097a125739e59ff4cac4c7866e47e8
               command: ["php", "/var/www/html/wp-cron.php"]
               workingDir: /var/www/html
               securityContext:
