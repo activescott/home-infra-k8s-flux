@@ -63,15 +63,7 @@ spec:
     # every pod on debmini, 4 queued jobs for 30+ minutes while nas idled
     # (#601). Pods now prefer nas (see the affinity below), so debmini only
     # takes overflow (#615).
-    #
-    # Raised to 11 on 2026-12-27 with a hard per-node cap (#617): each runner
-    # container requests one dreamwright.app/ci-slot, a node resource that is
-    # 8 on nas and 3 on debmini, so at most 8 pods run on nas and 3 on
-    # debmini. The CronJob ci-slots/cronjob.yaml sets the resource on both
-    # nodes every 30 minutes (a re-registered node loses it, and its pods stay
-    # Pending until the next run); its CI_SLOTS must add up to this number.
-    # Without the cap the 11 can all land on nas, which broke at 12 (#436).
-    maxRunners: 11
+    maxRunners: 8
     # Annotations on the listener pod so the existing kubernetes-pods
     # Prometheus scrape config picks up gha_* metrics from :8080/metrics
     # (also requires the controller chart's `metrics:` block to be enabled
@@ -233,11 +225,9 @@ spec:
               requests:
                 cpu: "750m"
                 memory: "2.5Gi"
-                dreamwright.app/ci-slot: "1"
               limits:
                 cpu: "2"
                 memory: "7Gi"
-                dreamwright.app/ci-slot: "1"
             volumeMounts:
               - name: work
                 mountPath: /home/runner/_work
