@@ -16,5 +16,6 @@ resources:
   - ./runners/gpu-agent
   - ./runners/dreamwright
   - ./runners/buster-gate
+  - ./ci-slots
 
 buildMetadata: [originAnnotations, transformerAnnotations]

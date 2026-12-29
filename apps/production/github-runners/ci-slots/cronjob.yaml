@@ -1,0 +1,66 @@
+# Sets the dreamwright.app/ci-slot node resource that caps dreamwright runner pods per node
+# (#617). A node's extended resources live in its status, which no manifest can declare, and
+# a node that re-registers (kubelet or k3s agent restart with a new node object) loses the
+# value. So this job writes it every 5 minutes: idempotent, and a lost value is back within
+# one run. CI_SLOTS must add up to maxRunners in runners/dreamwright/helmrelease.yaml;
+# scripts/check-runner-spread.mts fails the build when it does not.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ci-slot-capacity
+  namespace: arc-systems
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 300
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 120
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: ci-slot-capacity
+          automountServiceAccountToken: true
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: patch
+              # Held within the API server's version skew by renovate.json5, like the jumpbox's.
+              image: alpine/kubectl:1.34.2@sha256:96a7d245a74d461925a56e3024d2f027c2a7a822b3e9e0117ec558db42de9c35
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  failed=0
+                  for pair in $CI_SLOTS; do
+                    node=${pair%%=*}
+                    slots=${pair##*=}
+                    if kubectl patch node "$node" --subresource=status --type=json \
+                      -p "[{\"op\":\"add\",\"path\":\"/status/capacity/dreamwright.app~1ci-slot\",\"value\":\"$slots\"}]"; then
+                      echo "ci-slot-capacity: $node=$slots set"
+                    else
+                      echo "ci-slot-capacity: FAILED to set $node=$slots" >&2
+                      failed=1
+                    fi
+                  done
+                  exit $failed
+              env:
+                - name: CI_SLOTS
+                  value: "nas=8 debmini=3"
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]

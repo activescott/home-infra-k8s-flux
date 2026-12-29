@@ -1,0 +1,30 @@
+# Lets ci-slot-capacity patch the status of the two ci nodes and nothing else. resourceNames
+# pins it to nas and debmini, so it cannot touch another node's status.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ci-slot-capacity
+  namespace: arc-systems
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ci-slot-capacity
+rules:
+  - apiGroups: [""]
+    resources: ["nodes/status"]
+    resourceNames: ["nas", "debmini"]
+    verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ci-slot-capacity
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ci-slot-capacity
+subjects:
+  - kind: ServiceAccount
+    name: ci-slot-capacity
+    namespace: arc-systems
