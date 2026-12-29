@@ -68,7 +68,7 @@ spec:
     # container requests one dreamwright.app/ci-slot, a node resource that is
     # 8 on nas and 3 on debmini, so at most 8 pods run on nas and 3 on
     # debmini. The CronJob ci-slots/cronjob.yaml sets the resource on both
-    # nodes every 5 minutes (a re-registered node loses it, and its pods stay
+    # nodes every 30 minutes (a re-registered node loses it, and its pods stay
     # Pending until the next run); its CI_SLOTS must add up to this number.
     # Without the cap the 11 can all land on nas, which broke at 12 (#436).
     maxRunners: 11

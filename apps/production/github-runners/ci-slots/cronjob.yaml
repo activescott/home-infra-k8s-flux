@@ -1,8 +1,10 @@
 # Sets the dreamwright.app/ci-slot node resource that caps dreamwright runner pods per node
 # (#617). A node's extended resources live in its status, which no manifest can declare, and
-# a node that re-registers (kubelet or k3s agent restart with a new node object) loses the
-# value. So this job writes it every 5 minutes: idempotent, and a lost value is back within
-# one run. CI_SLOTS must add up to maxRunners in runners/dreamwright/helmrelease.yaml;
+# a node that re-registers (its node object deleted and recreated) loses the value, which is
+# rare. So this job writes it every 30 minutes: idempotent, and a lost value is back within
+# one run. The period stays under the 60 minutes the PodStuckPending alert waits, so a lost
+# value heals before that alert fires and a failing job still trips it. CI_SLOTS must add up
+# to maxRunners in runners/dreamwright/helmrelease.yaml;
 # scripts/check-runner-spread.mts fails the build when it does not.
 apiVersion: batch/v1
 kind: CronJob
@@ -10,7 +12,7 @@ metadata:
   name: ci-slot-capacity
   namespace: arc-systems
 spec:
-  schedule: "*/5 * * * *"
+  schedule: "*/30 * * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
