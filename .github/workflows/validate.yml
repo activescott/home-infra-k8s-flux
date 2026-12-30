@@ -88,3 +88,12 @@ jobs:
       # and nas idles (#601).
       - name: Check CI runner pods do not prefer the ci node (apps/production)
         run: yq -o=json ea '[.]' /tmp/apps-production.yaml | ./scripts/check-runner-spread.mts
+
+      # kubectl patch reads the object first, so a job whose role grants only patch is refused
+      # with Forbidden and never sets what it was for. #644's ci-slot-capacity did exactly that
+      # and left the runner pool Pending (activescott/home-infra-private#88).
+      - name: Check jobs running kubectl have the RBAC verbs they need (apps/production)
+        run: yq -o=json ea '[.]' /tmp/apps-production.yaml | ./scripts/check-job-rbac.mts
+
+      - name: Test the job RBAC guard
+        run: node --experimental-strip-types --test scripts/check-job-rbac.test.mts
