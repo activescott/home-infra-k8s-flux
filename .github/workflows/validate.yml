@@ -88,3 +88,9 @@ jobs:
       # and nas idles (#601).
       - name: Check CI runner pods do not prefer the ci node (apps/production)
         run: yq -o=json ea '[.]' /tmp/apps-production.yaml | ./scripts/check-runner-spread.mts
+
+      - name: Check the ci-slot-capacity job can set node capacity (apps/production)
+        run: yq -o=json ea '[.]' /tmp/apps-production.yaml | ./scripts/check-ci-slot-rbac.mts
+
+      - name: Test the ci-slot RBAC guard
+        run: node --experimental-strip-types --test scripts/check-ci-slot-rbac.test.mts

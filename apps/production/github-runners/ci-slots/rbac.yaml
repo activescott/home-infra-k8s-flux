@@ -1,0 +1,32 @@
+# Lets ci-slot-capacity get and patch the status of the two ci nodes and nothing else.
+# resourceNames pins it to nas and debmini, so it cannot touch another node's status.
+# kubectl patch --subresource=status needs get as well as patch; #644 granted only patch
+# (scripts/check-ci-slot-rbac.mts fails the build when either is missing).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ci-slot-capacity
+  namespace: arc-systems
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ci-slot-capacity
+rules:
+  - apiGroups: [""]
+    resources: ["nodes/status"]
+    resourceNames: ["nas", "debmini"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ci-slot-capacity
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ci-slot-capacity
+subjects:
+  - kind: ServiceAccount
+    name: ci-slot-capacity
+    namespace: arc-systems
