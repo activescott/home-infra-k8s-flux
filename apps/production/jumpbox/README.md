@@ -10,7 +10,7 @@ Unlike olya's ClusterRole, `jumpbox-read` writes its rules out instead of aggreg
 
 ## How a connection gets here
 
-The agents host connects to the home WAN address on the port OPNsense forwards to `10.1.111.20:2222`, which is this Service's ServiceLB address. Two allowlists apply, both admitting only the agents host's EIP: the OPNsense rule, and `loadBalancerSourceRanges` in [jumpbox-service.yaml](jumpbox-service.yaml). A connection from the LAN is refused too, by the second one. The Service has no NodePort, because a NodePort would skip that check.
+The agents host connects to the home WAN address on the port OPNsense forwards to `10.1.111.20:2222`, which is this Service's ServiceLB address. Two allowlists apply: the OPNsense rule (WAN only), and `loadBalancerSourceRanges` in [jumpbox-service.yaml](jumpbox-service.yaml), which admits the old agents host EIP and dw-olya (10.1.111.36), the VM Olya runs on now. dw-olya reaches `10.1.111.20:2222` over the LAN; any other LAN address is refused. The Service has no NodePort, because a NodePort would skip that check.
 
 ## Olya's ssh config
 

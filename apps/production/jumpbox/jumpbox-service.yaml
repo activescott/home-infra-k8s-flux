@@ -23,6 +23,7 @@ spec:
   allocateLoadBalancerNodePorts: false
   loadBalancerSourceRanges:
     - 52.11.188.6/32 # Dreamwright agents host EIP (ping-poet/dreamwright#123)
+    - 10.1.111.36/32 # dw-olya, the Proxmox VM Olya runs on since the host move (activescott/personal#139)
   selector:
     app: jumpbox
   ports:

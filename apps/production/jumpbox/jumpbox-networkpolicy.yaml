@@ -37,6 +37,9 @@ spec:
         # Dreamwright agents host EIP, ping-poet/dreamwright#123, same as loadBalancerSourceRanges.
         - ipBlock:
             cidr: 52.11.188.6/32
+        # dw-olya, same as loadBalancerSourceRanges.
+        - ipBlock:
+            cidr: 10.1.111.36/32
       ports:
         - port: 2222
           protocol: TCP
