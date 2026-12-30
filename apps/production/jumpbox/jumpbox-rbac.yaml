@@ -66,6 +66,11 @@ rules:
   - apiGroups: [""]
     resources: ["namespaces"]
     verbs: ["get", "list", "watch"]
+  # Not in `view`. get/list/watch on the Node objects only: no nodes/proxy (reaches the kubelet
+  # API and can exec), no nodes/status. activescott/home-infra-k8s-flux#654.
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
   - apiGroups: ["discovery.k8s.io"]
     resources: ["endpointslices"]
     verbs: ["get", "list", "watch"]
