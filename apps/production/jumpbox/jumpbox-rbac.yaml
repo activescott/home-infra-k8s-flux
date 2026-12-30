@@ -66,6 +66,11 @@ rules:
   - apiGroups: [""]
     resources: ["namespaces"]
     verbs: ["get", "list", "watch"]
+  # Added on top of `view` (activescott/home-infra-k8s-flux#654): `kubectl get nodes`. Not in
+  # `view`. Deliberately not `nodes/proxy`, which reaches the kubelet API and can exec.
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
   - apiGroups: ["discovery.k8s.io"]
     resources: ["endpointslices"]
     verbs: ["get", "list", "watch"]
