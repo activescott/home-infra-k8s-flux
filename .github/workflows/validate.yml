@@ -97,3 +97,6 @@ jobs:
 
       - name: Test the job RBAC guard
         run: node --experimental-strip-types --test scripts/check-job-rbac.test.mts
+
+      - name: Test the runner guard
+        run: node --experimental-strip-types --test scripts/check-runner-spread.test.mts
