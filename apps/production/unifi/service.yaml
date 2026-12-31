@@ -1,0 +1,50 @@
+# LoadBalancer, so k3s servicelb publishes these on the node address (10.1.111.20) like the other
+# LAN services. Devices find the controller by resolving the hostname `unifi` (no domain) in
+# OPNsense DNS and informing at http://unifi:8080/inform, so that override must point at the node.
+apiVersion: v1
+kind: Service
+metadata:
+  name: unifi-service
+  labels:
+    app: unifi
+spec:
+  type: LoadBalancer
+  selector:
+    app: unifi
+  ports:
+    - name: web-admin
+      port: 8443
+      targetPort: web-admin
+      protocol: TCP
+    - name: device-comms
+      port: 8080
+      targetPort: device-comms
+      protocol: TCP
+    - name: guest-https
+      port: 8843
+      targetPort: guest-https
+      protocol: TCP
+    - name: guest-http
+      port: 8880
+      targetPort: guest-http
+      protocol: TCP
+    - name: throughput-test
+      port: 6789
+      targetPort: throughput-test
+      protocol: TCP
+    - name: stun
+      port: 3478
+      targetPort: stun
+      protocol: UDP
+    - name: ap-discovery
+      port: 10001
+      targetPort: ap-discovery
+      protocol: UDP
+    - name: l2-disco
+      port: 1900
+      targetPort: l2-disco
+      protocol: UDP
+    - name: syslog
+      port: 5514
+      targetPort: syslog
+      protocol: UDP

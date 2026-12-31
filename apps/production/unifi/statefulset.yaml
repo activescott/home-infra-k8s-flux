@@ -1,0 +1,87 @@
+# Pinned to 8.0.24, the version that last wrote the data in /config. The controller upgrades its
+# MongoDB schema on start and cannot be downgraded, so do not let a bump jump versions untested:
+# copy /mnt/thedatapool/app-data/unifi-controller first. linuxserver/unifi-controller is
+# deprecated upstream (the maintained image is unifi-network-application, which needs a separate
+# MongoDB); moving to it is its own change.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: unifi
+  labels:
+    app: unifi
+spec:
+  serviceName: unifi
+  replicas: 1
+  selector:
+    matchLabels:
+      app: unifi
+  template:
+    metadata:
+      labels:
+        app: unifi
+    spec:
+      automountServiceAccountToken: false
+      # The data is a hostPath on the `nas` node's pool; debmini has no /mnt/thedatapool.
+      nodeSelector:
+        kubernetes.io/hostname: nas
+      containers:
+        - name: unifi
+          image: lscr.io/linuxserver/unifi-controller:8.0.24
+          env:
+            # /config is owned by uid 1000 (nas1-storage-migration reserves it for this app).
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: America/Los_Angeles
+            - name: MEM_LIMIT
+              value: "512"
+          resources:
+            requests:
+              memory: 128Mi
+            limits:
+              memory: 768Mi
+          ports:
+            - name: web-admin
+              containerPort: 8443
+              protocol: TCP
+            - name: device-comms
+              containerPort: 8080
+              protocol: TCP
+            - name: guest-https
+              containerPort: 8843
+              protocol: TCP
+            - name: guest-http
+              containerPort: 8880
+              protocol: TCP
+            - name: throughput-test
+              containerPort: 6789
+              protocol: TCP
+            - name: stun
+              containerPort: 3478
+              protocol: UDP
+            - name: ap-discovery
+              containerPort: 10001
+              protocol: UDP
+            - name: l2-disco
+              containerPort: 1900
+              protocol: UDP
+            - name: syslog
+              containerPort: 5514
+              protocol: UDP
+          readinessProbe:
+            tcpSocket:
+              port: web-admin
+            initialDelaySeconds: 60
+            periodSeconds: 15
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      volumes:
+        - name: config
+          hostPath:
+            path: /mnt/thedatapool/app-data/unifi-controller
+            # Not DirectoryOrCreate: a missing directory must fail the pod, not start a
+            # controller with an empty database that no device would adopt into.
+            type: Directory

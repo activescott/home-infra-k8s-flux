@@ -1,0 +1,12 @@
+# UniFi Network controller, ported from the archived activescott/home-infra repo
+# (k8s/apps/unifi-old). It runs against the data already on disk at
+# /mnt/thedatapool/app-data/unifi-controller, so the devices adopted there keep their site and
+# settings. Tracked in activescott/home-infra-k8s-flux#657.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: unifi
+resources:
+  - namespace.yaml
+  - statefulset.yaml
+  - service.yaml
+  - ingress.yaml
