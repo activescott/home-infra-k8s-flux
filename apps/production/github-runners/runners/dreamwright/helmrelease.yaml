@@ -253,7 +253,15 @@ spec:
             emptyDir: {}
           - name: dind-externals
             emptyDir: {}
+          # In memory so checkout and build output stay off debmini's internal
+          # SSD, which does a 4 KB dsync write in about 20 ms (nas NVMe: under
+          # 1 ms) and made `validate` take a median 1147 s there against 728 s
+          # on nas (#667). Pages count toward the 7 GiB limit of the container
+          # that wrote them, so sizeLimit keeps a runaway job from using all
+          # of it. dind's image store is not on this volume.
           - name: work
-            emptyDir: {}
+            emptyDir:
+              medium: Memory
+              sizeLimit: 4Gi
           - name: tmp
             emptyDir: {}
