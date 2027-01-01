@@ -1,0 +1,82 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: home-infra-private-runners
+  namespace: arc-runners
+spec:
+  interval: 1h
+  dependsOn:
+    - name: arc-controller
+      namespace: arc-systems
+  chart:
+    spec:
+      chart: gha-runner-scale-set
+      version: "0.14.2"
+      sourceRef:
+        kind: HelmRepository
+        name: actions-runner-controller
+        namespace: arc-systems
+      interval: 24h
+  values:
+    githubConfigUrl: https://github.com/activescott/home-infra-private
+    githubConfigSecret: home-infra-private-github-token
+    runnerScaleSetName: home-infra-private-runners
+    minRunners: 0
+    # OpenTofu plan/apply for the router, one job at a time.
+    maxRunners: 2
+    listenerTemplate:
+      metadata:
+        annotations:
+          prometheus.io/scrape: "true"
+          prometheus.io/port: "8080"
+          prometheus.io/path: "/metrics"
+      spec:
+        containers:
+          - name: listener
+    # No dind: these jobs run tofu and curl on the runner itself.
+    template:
+      spec:
+        initContainers:
+          # SSL_CERT_FILE replaces the trust store for curl, git and Go, so
+          # it must hold the public CAs too or checkout from github.com
+          # fails. Append the router's certificate to the image's bundle.
+          - name: ca-bundle
+            image: ghcr.io/actions/actions-runner:2.338.2
+            command:
+              - /bin/bash
+              - -c
+              - cat /etc/ssl/certs/ca-certificates.crt /opnsense-ca/opnsense-ca.crt > /ca-bundle/ca-bundle.crt
+            volumeMounts:
+              - name: opnsense-ca
+                mountPath: /opnsense-ca
+                readOnly: true
+              - name: ca-bundle
+                mountPath: /ca-bundle
+        containers:
+          - name: runner
+            image: ghcr.io/actions/actions-runner:2.338.2
+            command: ["/home/runner/run.sh"]
+            env:
+              - name: SSL_CERT_FILE
+                value: /ca-bundle/ca-bundle.crt
+            resources:
+              requests:
+                cpu: "250m"
+                memory: "512Mi"
+              limits:
+                cpu: "2"
+                memory: "2Gi"
+            volumeMounts:
+              - name: work
+                mountPath: /home/runner/_work
+              - name: ca-bundle
+                mountPath: /ca-bundle
+                readOnly: true
+        volumes:
+          - name: work
+            emptyDir: {}
+          - name: ca-bundle
+            emptyDir: {}
+          - name: opnsense-ca
+            configMap:
+              name: opnsense-ca
