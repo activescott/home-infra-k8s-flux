@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: matter-server
+  labels:
+    app: home-assistant
+    role: matter-server
+spec:
+  serviceName: matter-server
+  replicas: 1
+  selector:
+    matchLabels:
+      app: home-assistant
+      role: matter-server
+  template:
+    metadata:
+      labels:
+        app: home-assistant
+        role: matter-server
+    spec:
+      automountServiceAccountToken: false
+      # Matter over Wi-Fi needs IPv6 link-local and multicast mDNS on the LAN, which pod
+      # networking does not carry, so the server shares the node's network (upstream's
+      # docs run the container with host networking too). mDNS (5353) and Matter (5540)
+      # bind on the node; the websocket (5580) is bound to the pod bridge only, see
+      # LISTEN_ADDRESS below.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      initContainers:
+        # the server runs as uid 1000 and a new hostPath directory is root-owned
+        - name: fix-data-permissions
+          image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
+          command: ["chown", "-R", "1000:1000", "/data"]
+          securityContext:
+            runAsUser: 0
+          resources:
+            limits:
+              memory: "32Mi"
+            requests:
+              memory: "16Mi"
+          volumeMounts:
+            - mountPath: /data
+              name: matter-data
+      containers:
+        # docs at https://github.com/matter-js/matterjs-server/blob/main/docs/docker.md
+        - name: matter-server
+          # container at https://github.com/matter-js/matterjs-server/pkgs/container/matterjs-server
+          image: ghcr.io/matter-js/matterjs-server:1.6.2@sha256:586a52ccca1f6818f852751c0df6668a5111fc25384bb24478a27b566b994dbb
+
+          resources:
+            limits:
+              memory: "1Gi"
+            requests:
+              memory: "256Mi"
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop: ["ALL"]
+
+          env:
+            - name: STORAGE_PATH
+              value: /data
+            # The websocket has no authentication and hostNetwork would otherwise expose it
+            # on every LAN address. This is the node's pod-bridge (cni0) address, the first
+            # address of nas's k3s pod CIDR 172.16.1.0/24. An IP literal, not "cni0": the
+            # container health check probes the first entry and cannot resolve names.
+            - name: LISTEN_ADDRESS
+              value: "172.16.1.1"
+            # 75% of the 1Gi limit, so V8 collects before the cgroup kills the pod
+            - name: NODE_OPTIONS
+              value: "--max-old-space-size=768"
+
+          volumeMounts:
+            - mountPath: /data
+              name: matter-data
+
+          ports:
+            # websocket at /ws and dashboard at /
+            - name: websocket
+              containerPort: 5580
+
+      volumes:
+        - name: matter-data
+          hostPath:
+            path: /mnt/thedatapool/app-data/home-assistant-matter-server/data
+            type: DirectoryOrCreate

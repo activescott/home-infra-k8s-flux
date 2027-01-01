@@ -52,6 +52,40 @@ A couple interesting notes setting up Z-Wave:
 - The Z-Wave USB Stick only works in USB 2.0 ports - it will _not_ work in the USB 3.0 ports. No idea why but someone mentioned that in a thread and it was a problem for me too!
 - In the StatefulSet file you can see where I map the Z-Wave USB Stick device from the host (`/dev/serial/by-id/usb-Silicon_Labs_HubZ_Smart_Home_Controller_C1301B96-if00-port0`) to `/dev/zwave` inside of the container.
 
+## Matter & Matter Server
+
+Matter devices over Wi-Fi (for example the Tapo P110M plug) work through a Matter Server that Home Assistant's Matter integration connects to. It is the [matter.js server](https://github.com/matter-js/matterjs-server), the project Home Assistant's Matter docs point to for non-HAOS installs, not the older Python Matter Server. It runs as its own StatefulSet, like ZWave JS: [`matter-statefulset.yaml`](../../base/home-assistant/matter-statefulset.yaml). There is no Service.
+
+- State (the Matter fabric and commissioned nodes) is on the host at `/mnt/thedatapool/app-data/home-assistant-matter-server/data`. An init container chowns it to uid 1000, which the image runs as.
+- The pod uses `hostNetwork: true` because Matter over Wi-Fi needs IPv6 link-local and multicast mDNS on the LAN, and pod networking carries neither.
+- The websocket has no authentication, and with `hostNetwork` it would listen on every address of nas, LAN included. `LISTEN_ADDRESS` binds it to nas's pod bridge (cni0) address, `172.16.1.1`, so only pods on nas (and nas itself) reach it. mDNS and Matter traffic are unaffected by that setting.
+- **If the k3s pod CIDR changes** (`--cluster-cidr`, or nas gets a different node subnet), cni0 gets a different address: the server then fails to bind (or binds nowhere useful) and HA loses its connection. Update `LISTEN_ADDRESS` here and the URL in HA. The address is the first one of the node's `spec.podCIDR` (`kubectl get node nas -o jsonpath='{.spec.podCIDR}'` gave `172.16.1.0/24`); it was not read off the interface itself.
+- HA is not on hostNetwork; its pod reaches `172.16.1.1` because that is its default gateway, the host's end of cni0. No NetworkPolicy exists in the `home-assistant` namespace.
+- Memory: request 256Mi, limit 1Gi, `NODE_OPTIONS=--max-old-space-size=768` (75 to 80% of the limit, per upstream). Upstream gives no fixed requirement; usage scales with commissioned nodes. After deploy, read `container_memory_working_set_bytes{pod="matter-server-0"}` and trim stepwise.
+- The main container drops all capabilities, forbids privilege escalation and runs as non-root uid 1000. `readOnlyRootFilesystem` is not set: whether the server writes outside `/data` and `/tmp` is not known without running it, and a wrong guess crash-loops the pod.
+
+### Network requirements
+
+Matter uses IPv6 link-local multicast on one flat L2 segment, so check:
+
+- The phone, the plug and nas are on the same L2 segment and VLAN.
+- The switch and access points have no multicast/mDNS optimisation and no mDNS forwarding or reflection enabled (UniFi and Omada both have one). IGMP/MLD snooping may help or hinder; toggle it if discovery is flaky.
+- nas's NIC has IPv6 enabled, and `net.ipv6.conf.all.forwarding` is 0.
+- `PRIMARY_INTERFACE` is optional. Set it only if mDNS picks the wrong NIC; check which one it uses after first start.
+- Watch item, not a change: default conntrack UDP timeouts (30 s, 120 s for streams) drop reports from sleepy battery devices. Upstream says to raise `nf_conntrack_udp_timeout` and `nf_conntrack_udp_timeout_stream` to 3700. Mains-powered devices such as the P110M barely care.
+
+### Connecting Home Assistant (UI step)
+
+In Home Assistant: Settings > Devices & Services > Add Integration > Matter. Choose to use an already running Matter server (deselect the option to install the add-on) and enter:
+
+```
+ws://172.16.1.1:5580/ws
+```
+
+### Adding a device
+
+Commission from the Home Assistant Companion app on a phone that is on the same Wi-Fi network (and VLAN) as the device and the node: Settings > Devices & Services > Add Device > Add Matter device, then scan the code on the device. The phone hands the Wi-Fi credentials to the device over Bluetooth, and the Matter Server then finds it over mDNS.
+
 ## Home Assistant Hardware / Integrations
 
 ### Nortek QuickStick Combo HUSBZB-1
