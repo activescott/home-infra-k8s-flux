@@ -1,3 +1,8 @@
+# OpenTofu plan and apply for the router (activescott/home-infra-private#92). The router's
+# API is reachable only from inside the cluster network, so the workflow runs here with
+# `runs-on: home-infra-private-runners`. The job gets no Docker, no ServiceAccount token and
+# no sudo, and networkpolicy.yaml lets it reach only DNS, the router API on 443 and public
+# addresses on 443 (GitHub, OpenTofu releases).
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -18,11 +23,12 @@ spec:
         namespace: arc-systems
       interval: 24h
   values:
+    # Registered on the one repo, not the org, so no other repo can use it.
     githubConfigUrl: https://github.com/activescott/home-infra-private
     githubConfigSecret: home-infra-private-github-token
     runnerScaleSetName: home-infra-private-runners
     minRunners: 0
-    # OpenTofu plan/apply for the router, one job at a time.
+    # At most two jobs at once (a plan and an apply, say); no idle runner between jobs.
     maxRunners: 2
     listenerTemplate:
       metadata:
@@ -33,50 +39,59 @@ spec:
       spec:
         containers:
           - name: listener
-    # No dind: these jobs run tofu and curl on the runner itself.
+    listenerMetrics:
+      counters:
+        gha_started_jobs_total:
+          labels: ["repository", "organization", "enterprise", "job_name", "event_name", "job_workflow_ref", "job_workflow_name", "job_workflow_target"]
+        gha_completed_jobs_total:
+          labels: ["repository", "organization", "enterprise", "job_name", "event_name", "job_result", "job_workflow_ref", "job_workflow_name", "job_workflow_target"]
+      gauges:
+        gha_assigned_jobs:
+          labels: ["name", "namespace", "repository", "organization", "enterprise"]
+        gha_running_jobs:
+          labels: ["name", "namespace", "repository", "organization", "enterprise"]
+        gha_registered_runners:
+          labels: ["name", "namespace", "repository", "organization", "enterprise"]
+        gha_busy_runners:
+          labels: ["name", "namespace", "repository", "organization", "enterprise"]
+        gha_min_runners:
+          labels: ["name", "namespace", "repository", "organization", "enterprise"]
+        gha_max_runners:
+          labels: ["name", "namespace", "repository", "organization", "enterprise"]
+        gha_desired_runners:
+          labels: ["name", "namespace", "repository", "organization", "enterprise"]
+        gha_idle_runners:
+          labels: ["name", "namespace", "repository", "organization", "enterprise"]
+      histograms:
+        gha_job_startup_duration_seconds:
+          labels: ["repository", "organization", "enterprise", "job_name", "event_name", "job_workflow_ref", "job_workflow_name", "job_workflow_target"]
+        gha_job_execution_duration_seconds:
+          labels: ["repository", "organization", "enterprise", "job_name", "event_name", "job_result", "job_workflow_ref", "job_workflow_name", "job_workflow_target"]
+    # containerMode unset and no dind: the job runs tofu and curl on the runner itself.
     template:
       spec:
-        initContainers:
-          # SSL_CERT_FILE replaces the trust store for curl, git and Go, so
-          # it must hold the public CAs too or checkout from github.com
-          # fails. Append the router's certificate to the image's bundle.
-          - name: ca-bundle
-            image: ghcr.io/actions/actions-runner:2.338.2
-            command:
-              - /bin/bash
-              - -c
-              - cat /etc/ssl/certs/ca-certificates.crt /opnsense-ca/opnsense-ca.crt > /ca-bundle/ca-bundle.crt
-            volumeMounts:
-              - name: opnsense-ca
-                mountPath: /opnsense-ca
-                readOnly: true
-              - name: ca-bundle
-                mountPath: /ca-bundle
+        automountServiceAccountToken: false
         containers:
           - name: runner
             image: ghcr.io/actions/actions-runner:2.338.2
             command: ["/home/runner/run.sh"]
-            env:
-              - name: SSL_CERT_FILE
-                value: /ca-bundle/ca-bundle.crt
+            securityContext:
+              # The image gives `runner` passwordless sudo; this turns it off.
+              allowPrivilegeEscalation: false
+              runAsNonRoot: true
+              runAsUser: 1001
+              capabilities:
+                drop: ["ALL"]
             resources:
               requests:
-                cpu: "250m"
-                memory: "512Mi"
+                cpu: "100m"
+                memory: "256Mi"
               limits:
-                cpu: "2"
+                cpu: "1"
                 memory: "2Gi"
             volumeMounts:
               - name: work
                 mountPath: /home/runner/_work
-              - name: ca-bundle
-                mountPath: /ca-bundle
-                readOnly: true
         volumes:
           - name: work
             emptyDir: {}
-          - name: ca-bundle
-            emptyDir: {}
-          - name: opnsense-ca
-            configMap:
-              name: opnsense-ca
