@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: matter-server
+  labels:
+    app: home-assistant
+    role: matter-server
+spec:
+  serviceName: matter-server
+  replicas: 1
+  selector:
+    matchLabels:
+      app: home-assistant
+      role: matter-server
+  template:
+    metadata:
+      labels:
+        app: home-assistant
+        role: matter-server
+    spec:
+      automountServiceAccountToken: false
+      # Matter over Wi-Fi needs IPv6 link-local and multicast mDNS on the LAN, which pod
+      # networking does not carry, so the server shares the node's network (upstream's
+      # docs run the container with host networking too). It then binds 5580 (websocket
+      # and dashboard), 5353 (mDNS) and 5540 (Matter) on the node.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      initContainers:
+        # the server runs as uid 1000 and a new hostPath directory is root-owned
+        - name: fix-data-permissions
+          image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
+          command: ["chown", "-R", "1000:1000", "/data"]
+          securityContext:
+            runAsUser: 0
+          resources:
+            limits:
+              memory: "32Mi"
+            requests:
+              memory: "16Mi"
+          volumeMounts:
+            - mountPath: /data
+              name: matter-data
+      containers:
+        # docs at https://github.com/matter-js/matterjs-server/blob/main/docs/docker.md
+        - name: matter-server
+          # container at https://github.com/matter-js/matterjs-server/pkgs/container/matterjs-server
+          image: ghcr.io/matter-js/matterjs-server:1.6.2@sha256:586a52ccca1f6818f852751c0df6668a5111fc25384bb24478a27b566b994dbb
+
+          resources:
+            limits:
+              memory: "512Mi"
+            requests:
+              memory: "192Mi"
+
+          env:
+            - name: STORAGE_PATH
+              value: /data
+
+          volumeMounts:
+            - mountPath: /data
+              name: matter-data
+
+          ports:
+            # websocket at /ws and dashboard at /
+            - name: websocket
+              containerPort: 5580
+
+      volumes:
+        - name: matter-data
+          hostPath:
+            path: /mnt/thedatapool/app-data/home-assistant-matter-server/data
+            type: DirectoryOrCreate

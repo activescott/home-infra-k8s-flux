@@ -52,6 +52,26 @@ A couple interesting notes setting up Z-Wave:
 - The Z-Wave USB Stick only works in USB 2.0 ports - it will _not_ work in the USB 3.0 ports. No idea why but someone mentioned that in a thread and it was a problem for me too!
 - In the StatefulSet file you can see where I map the Z-Wave USB Stick device from the host (`/dev/serial/by-id/usb-Silicon_Labs_HubZ_Smart_Home_Controller_C1301B96-if00-port0`) to `/dev/zwave` inside of the container.
 
+## Matter & Matter Server
+
+Matter devices over Wi-Fi (for example the Tapo P110M plug) work through a Matter Server that Home Assistant's Matter integration connects to. It is the [matter.js server](https://github.com/matter-js/matterjs-server), the project Home Assistant's Matter docs point to for non-HAOS installs, not the older Python Matter Server. It runs as its own StatefulSet and Service, like ZWave JS: [`matter-statefulset.yaml`](../../base/home-assistant/matter-statefulset.yaml) and [`matter-service.yaml`](../../base/home-assistant/matter-service.yaml).
+
+- State (the Matter fabric and commissioned nodes) is on the host at `/mnt/thedatapool/app-data/home-assistant-matter-server/data`. An init container chowns it to uid 1000, which the image runs as.
+- The pod uses `hostNetwork: true` because Matter over Wi-Fi needs IPv6 link-local and multicast mDNS on the LAN, and pod networking carries neither. It binds 5580 (websocket and dashboard), 5353 (mDNS) and 5540 (Matter) on the node.
+- The Service is ClusterIP only. The websocket has no authentication, so it is not exposed on the LAN through a LoadBalancer.
+
+### Connecting Home Assistant (UI step)
+
+In Home Assistant: Settings > Devices & Services > Add Integration > Matter. Choose to use an already running Matter server (deselect the option to install the add-on) and enter:
+
+```
+ws://matter-server.home-assistant.svc.cluster.local:5580/ws
+```
+
+### Adding a device
+
+Commission from the Home Assistant Companion app on a phone that is on the same Wi-Fi network (and VLAN) as the device and the node: Settings > Devices & Services > Add Device > Add Matter device, then scan the code on the device. The phone hands the Wi-Fi credentials to the device over Bluetooth, and the Matter Server then finds it over mDNS.
+
 ## Home Assistant Hardware / Integrations
 
 ### Nortek QuickStick Combo HUSBZB-1

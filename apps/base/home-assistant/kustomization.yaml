@@ -5,3 +5,5 @@ resources:
   - home-assistant-statefulset.yaml
   - zwavejs-service.yaml
   - zwavejs-statefulset.yaml
+  - matter-service.yaml
+  - matter-statefulset.yaml
