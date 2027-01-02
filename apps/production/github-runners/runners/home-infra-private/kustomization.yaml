@@ -16,3 +16,14 @@ secretGenerator:
       # Helm chart references the secret by name string — no resource for
       # kustomize to follow, so the hash suffix would break the reference.
       disableNameSuffixHash: true
+
+configMapGenerator:
+  # The router's own CA (theshield-lan-ca), public certificate only, from System > Trust >
+  # Authorities. It signs the router's web certificate (SAN IP 10.1.111.1). Key: router-ca.crt.
+  # activescott/home-infra-k8s-flux#666
+  - name: router-ca
+    files:
+      - router-ca.crt
+    options:
+      # The HelmRelease values reference it by name string, so no hash suffix.
+      disableNameSuffixHash: true
