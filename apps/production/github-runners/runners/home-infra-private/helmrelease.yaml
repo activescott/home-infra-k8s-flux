@@ -71,10 +71,43 @@ spec:
     template:
       spec:
         automountServiceAccountToken: false
+        # The router's web certificate is signed by its own CA (activescott/home-infra-k8s-flux#666).
+        # SSL_CERT_FILE replaces the default trust file, so the init container builds one file of
+        # the image's public roots plus that CA; pointing the runner at the CA alone would break
+        # its connection to GitHub.
+        initContainers:
+          - name: router-ca-bundle
+            image: ghcr.io/actions/actions-runner:2.338.2
+            command:
+              - /bin/sh
+              - -c
+              - cat /etc/ssl/certs/ca-certificates.crt /router-ca/router-ca.crt > /ca-bundle/ca-bundle.crt
+            securityContext:
+              allowPrivilegeEscalation: false
+              runAsNonRoot: true
+              runAsUser: 1001
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: "10m"
+                memory: "16Mi"
+              limits:
+                cpu: "100m"
+                memory: "64Mi"
+            volumeMounts:
+              - name: router-ca
+                mountPath: /router-ca
+                readOnly: true
+              - name: ca-bundle
+                mountPath: /ca-bundle
         containers:
           - name: runner
             image: ghcr.io/actions/actions-runner:2.338.2
             command: ["/home/runner/run.sh"]
+            env:
+              - name: SSL_CERT_FILE
+                value: /ca-bundle/ca-bundle.crt
             securityContext:
               # The image gives `runner` passwordless sudo; this turns it off.
               allowPrivilegeEscalation: false
@@ -92,6 +125,14 @@ spec:
             volumeMounts:
               - name: work
                 mountPath: /home/runner/_work
+              - name: ca-bundle
+                mountPath: /ca-bundle
+                readOnly: true
         volumes:
           - name: work
+            emptyDir: {}
+          - name: router-ca
+            configMap:
+              name: router-ca
+          - name: ca-bundle
             emptyDir: {}
